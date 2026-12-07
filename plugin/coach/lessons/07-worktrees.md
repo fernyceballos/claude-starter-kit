@@ -1,17 +1,27 @@
 ---
 kits: [builder]
 ---
-# Each chat gets its own copy of the code
+# Worktrees: a private copy for one chat
 
 ## What
-In a builder folder, every chat works on **its own copy** of your project (called a "worktree").
-Changes stay in that copy until you say **wind down** (or **continue in new session**). Then
-they're added to the **main version**, the one copy every new chat starts from. Nothing goes live
-until you say yes to a **push**: sending the main version to where your app runs for real.
+A **worktree** is a private copy of your project, just for one chat. To get one, start a new
+session and tick **Worktree** in the row under the chat box, **before** you send your first
+message. It's off unless you tick it. Changes stay in that copy until you say **wind down** (or
+**continue in new session**). Then they're added to the **main version**, the one copy every new
+chat starts from. Nothing goes live until you say yes to a **push**: sending the main version to
+where your app runs for real.
 
 ## Why
-You can have two chats working at once without them stepping on each other. If a chat goes
-wrong, the main version is safe.
+Use a worktree when:
+- You're working on **two or more updates or features in the same project at the same time**,
+  especially when you're building an app. Each chat gets its own copy, so the changes don't
+  collide.
+- You're trying something risky. If it goes wrong, the main version is safe.
+
+Skip it when:
+- It's a quick little fix and no other chat is working on the same project.
+- The folder isn't a code project. Worktrees need Git, the save-and-undo history builder folders
+  have.
 
 ## The order of a builder job
 1. Talk it through (Claude asks questions).
@@ -25,7 +35,7 @@ and Claude builds and tests it on your computer without asking more questions. I
 anything goes live.
 
 ## Next time
-Next time you start a new chat in this folder, look at the top of the chat for a name like
-`claude/fix-signup-form`. That's that chat's own copy (its "branch").
+Next time you start two jobs in the same builder folder at once, tick **Worktree** in each new chat
+before your first message.
 
 Video: __VIDEO_07__

@@ -41,8 +41,18 @@ when the person says yes or "coach me".
    If it's still empty in the next chat, they should contact their coach (the contact in
    `~/.claude/CLAUDE.md`). Then carry on with the lessons; never hold the coaching up for this.
 1. Run `starter-kit-state coach list` to see the lesson numbers already done.
+   **Coming back after the walkthrough?** If `starter-kit-state get coach-done` is `yes` and
+   `starter-kit-state get coach-video` prints a file that still exists, point them to their video
+   first, in one line: "You have your walkthrough video: <path>. Want to rewatch it, or go through
+   the lessons here?" Open it on a yes (`open "<path>"` on a Mac, `start "" "<path>"` on a PC).
+   Go through the lessons only if they'd rather.
 2. First time: one line on what this is ("8 short lessons, about 10 minutes, one at a time. Say
    *stop* any time and *continue the coach* later").
+   **Rather watch?** Offer once, in one line, right after that: "Prefer watching to reading? I can
+   make you a short narrated video, 'How to work well with Claude Code', with real screenshots, to keep
+   and rewatch."
+   Only on a yes, follow `$ROOT/coach/making-the-video.md`, then carry on with the lessons only if
+   they want to. Don't offer it again if they said no (`starter-kit-state set coach-video-offered yes`).
    **The field guide comes with it:** if `starter-kit-state get guide-url` is empty (first time, or
    they started the coach before the guide existed), follow the `guide` skill
    (`$ROOT/skills/guide/SKILL.md`) now to publish it, and give the link in one line before the

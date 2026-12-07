@@ -14,7 +14,7 @@
 #
 # Keys used: coach-done, coach-offered, last-seen-version, research-warned,
 # coach-progress (via "coach"), folders-tipped (a list of folder paths), hooks-seen (the date the
-# start-of-chat trigger last ran).
+# start-of-chat trigger last ran), coach-video (path of their walkthrough video), coach-video-offered.
 set -u
 
 DIR="${HOME:-}/.claude/starter-kit/state"

@@ -1,5 +1,15 @@
 # What's new in the starter kit
 
+## Unreleased
+
+- **Rather watch than read?** The first time you say **coach me**, Claude offers to make you a short
+  narrated video, "How to work well with Claude Code", with real screenshots of Claude Code. Say **coach me** again
+  later and Claude points you to your video first.
+- **Worktrees, explained properly.** Lesson 7 now shows how to get one (tick **Worktree** under the
+  chat box before your first message; it's off unless you do) and when to use one: two or more
+  updates or features in the same project at once, especially in an app, so changes don't
+  collide.
+
 ## 0.2.2 — 2026-11-12
 
 - **No more "open Terminal".** Whenever you need to run a command yourself, Claude puts it in a box
