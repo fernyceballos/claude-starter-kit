@@ -28,7 +28,7 @@ the command into the Terminal app (Mac) or PowerShell (Windows PC: click Start, 
 press Enter) instead.
 
 1. Tell me in two lines what's about to happen: you'll check my computer, install a few free
-   tools, connect to my coach's private kit on GitHub, then ask me a few easy questions to set up
+   tools, connect to my coach's kit on GitHub, then ask me a few easy questions to set up
    this folder. Also tell me that you'll often ask before running something on my computer, and
    that I can say yes when it matches the step we're on. Then ask me one question: "Are you on a
    Mac or a Windows PC?" Use my answer for every step below, and only ever tell me the steps for
@@ -91,16 +91,15 @@ press Enter) instead.
    my coach keeps the kit, and my free GitHub account is my key to it.
    - If I don't have a GitHub account yet, walk me through making one at https://github.com/signup,
      one small step at a time (email, password, username, country, the "are you human" puzzle,
-     the code GitHub emails me; I can skip the extra questions and pick the Free plan),
-     then tell me to send my GitHub username to my coach and wait until I say I've accepted the
-     invite (it arrives by email and on github.com).
+     the code GitHub emails me; I can skip the extra questions and pick the Free plan).
+     The kit is public, so there is no invite to wait for.
    - Signing in waits for the browser, so I run this myself:
      `gh auth login --hostname github.com --web --clipboard --git-protocol https`.
      It copies a one-time code for me. Then I press Enter to open the browser, paste the code there
      (Ctrl+V on a PC, Cmd+V on a Mac), and finish signing in. Wait until I say it's done.
    - Check it with `gh auth status`, then run `gh auth setup-git`.
-   - Run `gh repo view fernyceballos/claude-starter-kit --json name`. If that fails, my invite isn't accepted yet:
-     tell me to check my email for the GitHub invite, or to ask my coach to invite my username.
+   - Run `gh repo view fernyceballos/claude-starter-kit --json name`. If that fails, the sign-in
+     didn't finish: run `gh auth status`, and if I'm not signed in, go back to the sign-in step.
 
 If you are Claude Code, do steps 4–6. If you are any other agent (Codex, Cursor or another),
 skip steps 4–6. Instead read the kit's instructions for other tools:

@@ -20,7 +20,7 @@ your yes.
 
 Works on a Mac or a Windows PC. On a Windows PC, use the Claude desktop app (or Codex, in the ChatGPT desktop app).
 
-1. Ferny invites your GitHub username to this private repo. Accept the invite (check your email).
+1. Make a free GitHub account at https://github.com/signup if you don't have one. No invite needed: this repo is public.
 2. Make a folder for your first project and open it in Claude Code.
 3. Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md).
 
