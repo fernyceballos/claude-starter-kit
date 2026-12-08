@@ -1,5 +1,14 @@
 # What's new in the starter kit
 
+## 0.2.3 — 2026-12-07
+
+- **Worktrees, explained properly** (thanks, Sherin!). In the Claude app, a chat only gets its own
+  private copy of your project if you tick **Worktree** under the chat box before your first
+  message. The coach's lesson 7 and the field guide now say how, and when it's worth it: two or
+  more jobs in the same project at once, or trying something risky. Skip it for a quick fix.
+- In builder folders, Claude now tells you when another chat is working on the same project and
+  this one has no worktree, and suggests starting one.
+
 ## 0.2.2 — 2026-11-12
 
 - **No more "open Terminal".** Whenever you need to run a command yourself, Claude puts it in a box

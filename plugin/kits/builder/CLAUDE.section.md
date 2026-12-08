@@ -15,8 +15,11 @@ unused. If you notice something else worth fixing, mention it instead of folding
 
 ## Git and pushing
 
-- **Each chat works on its own copy of the code** (a "worktree": its own folder and branch), so
-  two chats never trip over each other. The desktop app sets this up.
+- **A chat can work on its own copy of the code** (a "worktree": its own folder and branch), so
+  two chats never trip over each other. In the desktop app a chat only gets one if the person
+  ticked **Worktree** under the chat box before the first message; it's off unless ticked. If
+  another chat is working on this project at the same time and this one has no worktree, say so
+  and suggest starting a new session with Worktree ticked.
 - **Work stays on the chat's branch until wind-down.** `wind-down` merges this chat's own branch
   into `main`. Never merge another chat's branch unless the person asks in this chat.
 - **Never push without the person's yes in this chat.** Before asking, say what the push
