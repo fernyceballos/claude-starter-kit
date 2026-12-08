@@ -9,13 +9,16 @@ Ferny uses, tuned to what you want to do:
 - **Builder**: Claude builds an app, portal or website with code.
 - **All three**: a bit of everything, in one folder.
 
+It's made for Claude Code, and it also works in Codex (in the ChatGPT desktop app) and,
+untested, in Cursor: paste the same prompt there.
+
 It also teaches you the way of working that keeps Claude sharp: one chat per job, **wind down**
 at the end, **continue in new session** when a chat gets full, and nothing goes live without
 your yes.
 
 ## Getting started
 
-Works on a Mac or a Windows PC. On a Windows PC, use the Claude desktop app.
+Works on a Mac or a Windows PC. On a Windows PC, use the Claude desktop app (or Codex, in the ChatGPT desktop app).
 
 1. Ferny invites your GitHub username to this private repo. Accept the invite (check your email).
 2. Make a folder for your first project and open it in Claude Code.

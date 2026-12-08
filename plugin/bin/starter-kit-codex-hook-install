@@ -1,0 +1,42 @@
+#!/bin/bash
+# Writes ~/.starter-kit/codex-hook.sh, a tiny launcher that runs one of THIS kit folder's hooks
+# for Codex:
+#   bash "$HOME/.starter-kit/codex-hook.sh" session-start      (or phrase-triggers)
+# Codex's user-level hooks (templates/codex-user-hooks.json) call it when the plugin's own hooks
+# don't run on a computer. The kit folder is written into the launcher, quoted, so a folder with a
+# space (or an apostrophe) in its name works; the hook commands themselves only name $HOME, which
+# Git Bash keeps whole on a Windows PC. Run it again from a new kit folder after "update the kit"
+# to point the launcher there.
+#
+#   starter-kit-codex-hook-install       prints the launcher's path; exit 1 if it can't be written
+set -u
+
+die() { printf 'starter-kit-codex-hook-install: %s\n' "$1" >&2; exit 1; }
+
+[ -n "${HOME:-}" ] || die "HOME is not set"
+root="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)" || die "cannot find the kit folder"
+[ -f "$root/hooks/session-start.sh" ] || die "no hooks in $root"
+
+dir="$HOME/.starter-kit"
+out="$dir/codex-hook.sh"
+mkdir -p "$dir" 2>/dev/null || die "cannot create $dir"
+
+# Single-quote the folder for the launcher: every ' becomes '\''.
+q="$(printf '%s' "$root" | sed "s/'/'\\\\''/g")"
+
+tmp="$out.tmp.$$"
+{
+  printf '#!/bin/bash\n'
+  printf '# Written by the starter kit (bin/starter-kit-codex-hook-install). Runs one kit hook for Codex.\n'
+  printf "PLUGIN_ROOT='%s'\n" "$q"
+  printf 'export PLUGIN_ROOT\n'
+  printf 'case "${1:-}" in\n'
+  printf '  session-start|phrase-triggers) exec bash "$PLUGIN_ROOT/hooks/$1.sh" --tool codex ;;\n'
+  printf 'esac\n'
+  printf 'exit 0\n'
+} > "$tmp" || { rm -f "$tmp"; die "cannot write $out"; }
+chmod 755 "$tmp" 2>/dev/null
+mv -f "$tmp" "$out" || { rm -f "$tmp"; die "cannot write $out"; }
+
+printf 'wrote %s (kit folder: %s)\n' "$out" "$root"
+exit 0

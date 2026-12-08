@@ -4,7 +4,7 @@ This file is the procedure. `autopilot-dev` and `autopilot-prod` are thin trigge
 far to run it: **dev stops after Phase 4; prod also runs Phase 5.** Read this whole file before
 Phase 0. Make one todo per phase.
 
-**What "dev" and "prod" mean depends on the folder** (check the kit sections in CLAUDE.md):
+**What "dev" and "prod" mean depends on the folder** (check the kit sections in CLAUDE.md, or AGENTS.md in Codex and Cursor):
 - **Operator folders:** dev = draft, preview or test mode (nothing real people can see or
   receive). prod = live (published, switched on, connected, reachable by real people).
 - **Builder folders:** dev = the local dev server and test data. prod = pushed to the branch that

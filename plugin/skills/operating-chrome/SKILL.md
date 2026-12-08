@@ -1,9 +1,11 @@
 ---
 name: operating-chrome
-description: Use when using the Claude in Chrome tools in the person's own browser for any signed-in site (a CRM, website builder, email, social media, domain registrar) — and especially when typing does nothing, a tab "is not in Claude's tab group", clicks land in the wrong place, or a batch of actions times out.
+description: Use when driving the person's signed-in browser with the Chrome tools (CRM, site builder, email, social media) — especially when typing does nothing, a tab "is not in Claude's tab group", clicks land wrong, or a batch of actions times out.
 ---
 
 # Operating Chrome (the person's own browser)
+
+**Not in Claude Code?** Read "Not in Claude Code" at the end first.
 
 **REQUIRED BACKGROUND:** `anthropic-skills:chrome-browser` (loading the tools, permissions).
 Full detail and the Mac-only commands: `references/chrome-gotchas.md` next to this file. This skill
@@ -44,3 +46,12 @@ is the checklist.
 Anything that publishes, sends, deletes or changes domains: use
 `getting-approval-before-live-changes` first. Never type passwords or card numbers; the person is
 already signed in.
+
+## Not in Claude Code
+
+Claude in Chrome is a Claude-only tool. In Codex, Cursor or another agent, use whatever browser
+control that tool offers (the Codex app may have a built-in browser, a Chrome extension or
+computer use; check what this app can do). If it offers none, say so once in plain words, then do
+the work as numbered clicks for the person to make, one small step at a time, and wait for each
+"done". The rest of this checklist (approval before live changes, one change at a time, check the
+result) still applies.

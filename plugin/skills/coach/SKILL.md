@@ -1,21 +1,31 @@
 ---
 name: coach
-description: Use when the person says "coach me", "continue the coach", "teach me how to work with Claude", "how should I be working", "what's the process", or asks how to use wind down, continue in new session, bumper sticker, worktrees, autopilot or start a project — and when a session-start note says KIT-OFFER-COACH. Runs a short walkthrough of the working method (one lesson at a time, each with a small try-it task and a video), skips lessons that don't fit this folder, remembers progress, and answers "how do I…?" questions from the lessons.
+description: Use when the person says "coach me", "continue the coach", "teach me how to work with Claude", "how should I be working", or "what's the process", asks how wind down, continue in new session, bumper sticker, worktrees, autopilot or start a project work, or a note says KIT-OFFER-COACH. Teaches one lesson at a time; answers "how do I…?" questions.
 ---
 
 # Coach — the walkthrough of how to work with Claude
 
 The lessons are in the kit folder: run `starter-kit-root` and look in `coach/lessons/`. (If
 `starter-kit-root` isn't found, the kit folder is
-`{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`, and the state helper is its
+`{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`, and the state helper is its
 `bin/starter-kit-state`.) The lessons are (files
 `01-…md` to `08-…md`). Each has a `kits:` list at the top, then **What**, **Why**, either
 **Try it now** (safe to do right here in the coach chat) or **Next time** (for a real job later),
 and a `Video:` line.
 
+## In Codex or Cursor
+
+The lessons were written for Claude Code; they work the same in Codex and Cursor. Say "Codex"
+(or "Cursor") where a lesson says "Claude", and add `--tool codex` (or `--tool cursor`) right after
+`starter-kit-state` in every call below. On a Windows PC, write each kit command to a `.sh` file
+(LF line endings) and run it with `& "C:\Program Files\Git\bin\bash.exe" "<that file>"`. In the first lesson, tell the person in
+one line: the phrases are the same, and where a lesson points at a Claude button, ask your
+assistant for its version of it. Their coach's contact is in `~/.codex/AGENTS.md` (Codex) or
+Cursor's User Rules, not `~/.claude/CLAUDE.md`.
+
 ## Which lessons apply here
 
-Read this folder's CLAUDE.md for kit markers (`<!-- starter-kit:operator start -->`, and the
+Read this folder's CLAUDE.md (AGENTS.md in Codex and Cursor) for kit markers (`<!-- starter-kit:operator start -->`, and the
 same for `researcher` and `builder`). A lesson applies if any of its `kits:` is in this folder.
 No kit markers at all → use every lesson whose `kits:` includes `operator`, and suggest
 **start a project** at the end.
@@ -38,6 +48,10 @@ when the person says yes or "coach me".
      --accept-package-agreements` (say first that this accepts winget's terms for them). Then quit
      Claude fully: right-click the Claude icon by the clock → **Quit**, and open Claude again.
    - **Mac:** quit Claude fully (Claude menu → **Quit Claude**) and open it again.
+   - **Codex:** the most likely cause is that the starter kit's hooks aren't approved yet: open
+     Settings → Hooks in the Codex app (or type `/hooks`), approve the starter kit's two hooks, then
+     quit Codex fully and open it again. On a Windows PC, also check `git --version` as above.
+   - **Cursor:** skip this step; Cursor has no automatic phrases.
    If it's still empty in the next chat, they should contact their coach (the contact in
    `~/.claude/CLAUDE.md`). Then carry on with the lessons; never hold the coaching up for this.
 1. Run `starter-kit-state coach list` to see the lesson numbers already done.

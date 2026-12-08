@@ -25,6 +25,11 @@ command -v jq >/dev/null 2>&1 || exit 0
 # -b: Windows' jq (jq.exe in Git Bash) ends lines with CRLF without it. Old jq (1.6) has no -b.
 if command jq -b -n 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; fi
 
+# --tool <name>: which assistant runs this hook (default claude). Other tools get the skill
+# named plainly and AGENTS.md in place of CLAUDE.md; the Claude wording below stays as is.
+tool="claude"
+if [ "${1:-}" = "--tool" ] && [ -n "${2:-}" ]; then tool="$2"; fi
+
 input="$(cat)"
 prompt="$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null)" || exit 0
 [ -n "$prompt" ] || exit 0
@@ -63,6 +68,16 @@ if [ -z "$tag" ]; then
 fi
 
 [ -n "$tag" ] || exit 0
+
+if [ "$tool" != "claude" ]; then
+  # Patterns held in variables: apostrophes inside ${msg//.../...} break bash 3.2's parser.
+  old_skill="Invoke the skill starter-kit:$tag now"
+  new_skill="Invoke the starter kit's $tag skill now"
+  old_file="this folder's CLAUDE.md"
+  new_file="this folder's instructions file (AGENTS.md)"
+  msg="${msg//"$old_skill"/$new_skill}"
+  msg="${msg//"$old_file"/$new_file}"
+fi
 
 jq -nc --arg m "$msg" '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$m}}' 2>/dev/null
 exit 0

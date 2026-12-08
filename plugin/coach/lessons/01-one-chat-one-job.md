@@ -21,8 +21,11 @@ Find out how full this chat is:
   number like **20%**. Click it to see what's using the space. (Panel hidden? Open it with the
   panel button at the top right of the window.)
 - **In the Terminal:** look at the bottom of your screen for something like **"chat 3% full"**.
+- **In Codex:** type **/status** in the chat. The **Context** line says how much room is **left**,
+  like **"91% left"**. It counts down instead of up.
 
-That number goes up as you talk. When it gets near 60%, type **continue in new session** (lesson 5
+That number goes up as you talk (in Codex, the "left" number goes down). When it gets near 60%
+(about 40% left in Codex), type **continue in new session** (lesson 5
 shows how). Don't just open a new chat then, or the half-done work won't be in the notes yet.
 
 Video: __VIDEO_01__

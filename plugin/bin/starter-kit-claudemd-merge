@@ -1,6 +1,6 @@
 #!/bin/bash
 # starter-kit-claudemd-merge <target.md> <section.md> <id> [--update]
-# Adds a kit section to a CLAUDE.md between marker lines:
+# Adds a kit section to a CLAUDE.md (or AGENTS.md; any instructions file) between marker lines:
 #   <!-- starter-kit:<id> start -->  ...  <!-- starter-kit:<id> end -->
 # Text outside the markers is never touched. Prints one word on stdout:
 #   added | kept | updated

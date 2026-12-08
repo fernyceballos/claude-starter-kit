@@ -13,6 +13,15 @@ Every changed line should trace back to the request. Don't reformat, refactor or
 nearby code. Match the style of the file you're in. Clean up only what your own change made
 unused. If you notice something else worth fixing, mention it instead of folding it in.
 
+## Superpowers skills for coding work
+
+When Superpowers is installed, open the matching skill before you start, even if nobody names it:
+**systematic-debugging** for a bug, **brainstorming** for open design choices, **writing-plans**
+before building something with several steps, and **verification-before-completion** before saying
+a change is done. Say which one you opened. Codex doesn't always offer these by itself: if one
+isn't listed, find its `SKILL.md` under `~/.codex/plugins/cache/openai-curated/superpowers/` and
+read it. If Superpowers isn't installed, carry on as usual.
+
 ## Git and pushing
 
 - **A chat can work on its own copy of the code** (a "worktree": its own folder and branch), so

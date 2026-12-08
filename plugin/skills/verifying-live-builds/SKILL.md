@@ -1,6 +1,6 @@
 ---
 name: verifying-live-builds
-description: Use when about to say that something built is done or working — a page, site, form, automation, setting, or app feature — before publishing, after publishing, after a domain or DNS change, or when reporting that a rebuild matches the original.
+description: Use when about to say something built is done or working — a page, site, form, automation, setting or app feature — before or after publishing, after a DNS change, or when saying a rebuild matches the original.
 ---
 
 # Verifying live builds

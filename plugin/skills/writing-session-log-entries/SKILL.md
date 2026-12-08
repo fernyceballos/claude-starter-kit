@@ -1,6 +1,6 @@
 ---
 name: writing-session-log-entries
-description: Use when writing or updating an entry in this folder's session log (docs/SESSION_LOG.md) — a piece of work just finished, wind-down or continue-in-new-session reaches its log step, an autopilot phase needs its entry, or the person says "log this".
+description: Use when writing or updating an entry in docs/SESSION_LOG.md — after finished work, at the log step of wind-down, continue-in-new-session or autopilot, or when the person says "log this".
 ---
 
 # Writing session log entries
@@ -21,7 +21,7 @@ work survives.
 3. **Fill the two sections people skip:**
    - *Changed in live systems*: system · setting · **old value → new value**.
    - *Verified how*: what you checked and where, **and what you didn't check**.
-4. **Update the other record files** that changed (the `## Record files` table in CLAUDE.md):
+4. **Update the other record files** that changed (the `## Record files` table in CLAUDE.md, or AGENTS.md in Codex and Cursor):
    STATUS, BACKLOG, DECISIONS (a choice someone could re-open, with why), LESSONS (pattern +
    signal + next time; merge into an existing lesson if it has the same cause), MAP.
 5. **No secrets.** No passwords, tokens, or links containing a token.

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Use when the person says "set me up", "start a project", "set up this folder", "upgrade this project" (e.g. "make this a builder project"), or "update the kit" — and when the starter-kit bootstrap prompt hands over to this skill right after installing. Checks the computer, retires old copies of these skills, asks at most five easy questions (each with a recommended answer), writes the person's preferences and settings without overwriting anything, sets a project folder up with the right starter kit (operator, researcher, builder), and hands over to the coach.
+description: Use when the person says "set me up", "start a project", "set up this folder", "upgrade this project" ("make this a builder project") or "update the kit", or the kit's install prompt hands over. Asks a few easy questions, sets up the folder without overwriting anything, then hands over to the coach.
 ---
 
 # Setup — the starter kit's installer and project maker
@@ -13,9 +13,65 @@ technical question. Report each step as **done**, **kept** (already theirs, left
 ## Find the kit's folder first
 
 Run `starter-kit-root`. If that command isn't found (it isn't on the path yet in the same chat as
-the install), use `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` (it checks every place the kit can be installed: the `claude` command's record, then the
+the install), use `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` (it checks every place the kit can be installed: the `claude` command's record, then the
 desktop app's own plugin folders on a Mac or a Windows PC). Call it `ROOT` below, and call its scripts as
 `"$ROOT/bin/<name>"`.
+
+## Which tool am I in?
+
+**Claude Code:** everything below applies as written. Skip this section.
+
+**Codex** (and any other agent that isn't Claude Code or Cursor, which follows these Codex
+changes with its own name): follow the steps below with these changes, and say "Codex" wherever
+they say "Claude".
+- **Kit folder:** `ROOT` is the folder Codex's own lookup prints, not `starter-kit-root` or the
+  lookup above (that one also finds Claude's copy of the kit):
+  `{ find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`
+- **Progress record:** every `starter-kit-state` call gets `--tool codex` right after the script
+  name (`"$ROOT/bin/starter-kit-state" --tool codex has setup-done`), so Codex keeps its own
+  progress even when Claude was set up on this computer too.
+- **Instructions file:** Codex reads `AGENTS.md`, not `CLAUDE.md`. Apply kits with
+  `"$ROOT/bin/starter-kit-apply" --instructions AGENTS.md <kit> "$PROJECT"`; read and commit
+  `AGENTS.md` wherever the steps say the folder's `CLAUDE.md`. A project's existing `CLAUDE.md`
+  stays as it is; the kit's sections are written fresh into `AGENTS.md`. If that `CLAUDE.md` has
+  kit sections the person changed by hand, say so under **Needs you** (their changes aren't copied).
+- **Saving (step 10):** commit `AGENTS.md`, `.gitignore` and the `filled` docs only. There is no
+  `.claude/settings.json` outside Claude Code: never pass a path that doesn't exist.
+- **Preferences (step 4):** merge into `~/.codex/AGENTS.md` instead of `~/.claude/CLAUDE.md`
+  (`mkdir -p ~/.codex` first). That file also holds the coach's contact wherever the steps say
+  `~/.claude/CLAUDE.md`.
+- **Chat-fullness meter (step 6):** don't copy the meter file (Codex doesn't use it). Instead tell
+  them how to see how full the chat is in Codex: type `/status` in the chat; its **Context**
+  line shows how much room is left. In the Terminal version of Codex the bottom of the screen
+  also shows "N% context left". Codex counts what's LEFT, so the kit's 60% rule becomes: when it
+  says about **40% left**, say *continue in new session*. Codex doesn't remind them, so they
+  check now and then, and after any long piece of work.
+- **Size check (after step 9):** if the project's `AGENTS.md` and `~/.codex/AGENTS.md` together are
+  over about 28 KB, add under **Needs you**: Codex reads only the first 32 KiB of them, so some
+  instructions may be cut; ask the coach which to trim.
+- **Skip** the Claude in Chrome check, the old-copies step (2) unless `~/.claude/skills` exists
+  (and even then never disable a Claude plugin: that would switch it off for Claude too),
+  settings (5) and the plan question (interview question 5). List
+  each in the closing report under **Not available in Codex**, one plain line each (for example
+  "the chat-fullness meter: Codex shows its own").
+- **Updates (step 8):** say "update the kit" any time; it needs the starter kit's hooks approved
+  again afterwards (Settings → Hooks).
+- **Next (step 13):** leave out the line about the new chat offering the coach on its own: in
+  Codex this setup chat already used that one-time offer. Tell them to say **coach me** in the new
+  chat.
+- **Codex's safety settings stay as they are.** When Codex asks before a step, tell the person
+  it matches the step and they can say yes. If Codex refuses a step outright, tell them how to
+  switch Codex to full access for the rest of setup, and add a line under **Needs you** to
+  switch it back afterwards. Never change it yourself.
+- **On a Windows PC** Codex runs commands in PowerShell, which mangles quotes passed to other
+  programs. For every kit command, write it to a `.sh` file in the temp folder (LF line endings,
+  paths as `/c/Users/...`) and run `& "C:\Program Files\Git\bin\bash.exe" "<that file>"`.
+
+**Cursor:** as Codex, with `--tool cursor`, and the heading **Not available in Cursor**. Cursor
+has no preferences file: put the filled-in preferences text under **Needs you**, to paste into
+Cursor's Settings → Rules → User Rules (that is also where the coach's contact lives). Tell the
+person that typed phrases like *wind down* work when Cursor picks the right skill; the automatic
+trigger isn't available in Cursor.
 
 ## Pick the mode
 
@@ -35,7 +91,9 @@ every other mode, run `"$ROOT/bin/starter-kit-state" get hooks-seen`. Nothing
 printed means the automatic phrases aren't working yet on this computer: say so in one line, and
 give the same fix as the coach's step 0 (`$ROOT/skills/coach/SKILL.md`): on a Windows PC, Git for
 Windows installed, then right-click the Claude icon by the clock → **Quit** and reopen; on a Mac,
-quit Claude fully and reopen. Then carry on with the mode.
+quit Claude fully and reopen. **In Codex** (`--tool codex`): the fix is approving the starter kit's
+hooks in Settings → Hooks, then quitting Codex and reopening. **In Cursor:** skip this check; Cursor
+has no automatic phrases. Then carry on with the mode.
 
 ## The project folder (`PROJECT` below)
 
@@ -177,7 +235,7 @@ a folder like `~/Projects/<name>` instead (their call). Then fill
 
 ### 10. Save it
 
-Commit **only what the kit created**: `CLAUDE.md`, `.gitignore`, `.claude/settings.json` (skip it
+Commit **only what the kit created**: `CLAUDE.md` (`AGENTS.md` in Codex and Cursor), `.gitignore`, `.claude/settings.json` (skip it
 if git ignores it), and each `docs/<path>` from a `filled` line in step 9. Pass the same paths to
 both commands, so nothing the person had already staged gets swept in:
 `git -C "$PROJECT" add -- <paths>` then
@@ -191,7 +249,7 @@ Nothing to commit (everything was `kept`) → report "kept".
 ### 12. The final report
 
 Three short lists, **Done**, **Kept** and **Needs you**, plus:
-- what the folder is now set up for, and the phrases they can use (from its CLAUDE.md);
+- what the folder is now set up for, and the phrases they can use (from its CLAUDE.md, or AGENTS.md in Codex and Cursor);
 - the recipes they can run later (from `$ROOT/recipes/README.md`), one line each.
 
 ### 13. Next: a new chat, then the coach
@@ -213,9 +271,9 @@ real job."
 
 ## Upgrade
 
-1. Read the CLAUDE.md markers (`<!-- starter-kit:<kit> start -->`) to see which kits are already
+1. Read the CLAUDE.md (AGENTS.md in Codex and Cursor) markers (`<!-- starter-kit:<kit> start -->`) to see which kits are already
    here.
-2. Say in plain words what the new kit adds (its CLAUDE.md section, files, settings).
+2. Say in plain words what the new kit adds (its CLAUDE.md / AGENTS.md section, files, settings).
 3. On a yes: `starter-kit-apply <new kit> "$PROJECT"` → save it (step 10) → report what was added
    and what was kept.
 4. If a kit section from an older kit version differs from the current one, show the difference
@@ -223,10 +281,24 @@ real job."
 
 ## Update
 
+**In Codex:** note the current version from `$ROOT/.claude-plugin/plugin.json` first. Then run
+`codex plugin marketplace upgrade starter-kit-marketplace`, and have the person quit and reopen
+the Codex app so it picks up the new version (Plugins tab → Starter kit shows it). If the kit came from the fallback clone (`~/.starter-kit/kit`), run
+`git -C ~/.starter-kit/kit pull` and copy each folder in its `plugin/skills/` over the ones in
+`~/.agents/skills/`. Either way, then tell the person to approve the starter kit's hooks again in
+Settings → Hooks (an update changes them). Find the new kit folder with Codex's own lookup (in
+"Which tool am I in?"). If `~/.starter-kit/codex-hook.sh` exists (setup pointed the hooks at it),
+run the new folder's `bin/starter-kit-codex-hook-install` so the hooks run the new version. Then
+report old → new from the new kit folder's `.claude-plugin/plugin.json`, run its `skills/design-systems/refresh.sh`, and stop: the
+status-line copy and the desktop-app steps below are for Claude Code only. **In Cursor:** the
+fallback-clone route, without the hooks step.
+
+**In Claude Code:**
+
 1. Note the current version from `$ROOT/.claude-plugin/plugin.json`.
 2. `claude plugin marketplace update starter-kit-marketplace`
 3. `claude plugin update starter-kit@starter-kit-marketplace`
-4. Find the new version by running `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` again (an update installs into a new folder),
+4. Find the new version by running `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` again (an update installs into a new folder),
    read its `.claude-plugin/plugin.json`, and report old → new. Then refresh the pieces that live
    outside the plugin, using the NEW folder: copy its `bin/starter-kit-statusline` over
    `~/.claude/starter-kit/statusline.sh`, and run its `skills/design-systems/refresh.sh` (quick if

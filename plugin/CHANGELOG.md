@@ -1,5 +1,18 @@
 # What's new in the starter kit
 
+## 0.3.0 — 2026-12-07
+
+- **Works in Codex too** (and Cursor). The same setup prompt asks which app you're using. In
+  Codex, it installs the same kit from Codex's Plugins tab, writes your project notes to
+  AGENTS.md (the file Codex reads), and turns on the typed phrases like **wind down**.
+- **Codex: how full is my chat?** Type **/status** in the chat. Its **Context** line shows how
+  much room is left. Codex counts what's left, so at about **40% left**, say **continue in new
+  session**.
+- **Codex: Superpowers** comes from Codex's own official plugin list, and in builder folders Codex
+  is told which Superpowers skill to open for a bug, a plan or a final check (thanks, Melinda, for
+  testing Codex on Windows!).
+- Claude users: nothing changes for you in this update.
+
 ## 0.2.3 — 2026-12-07
 
 - **Worktrees, explained properly** (thanks, Sherin!). In the Claude app, a chat only gets its own

@@ -1,6 +1,6 @@
 ---
 name: design-systems
-description: Use when doing visual design or layout work — building or restyling a page, site, app screen, component, funnel, or landing page (in code or by instructing an AI website builder), or when the person names a brand look (e.g. "make it feel like Linear / Apple / Notion"). Provides ~150 brand-grade design systems (colors, type, spacing, Tailwind v4 themes, component examples) to apply to the real work. Do NOT use for pure logic, data, or backend work with no visual surface.
+description: Use when doing visual design or layout work — building or restyling a page, site, app screen, component, funnel or landing page, or when a brand look is named ("make it feel like Linear / Apple / Notion"). Do NOT use for logic, data or backend work with no visual surface.
 ---
 
 # Design Systems
@@ -29,7 +29,7 @@ About 150 ready-made design systems from the open-source Open Design project. Th
    conventions. With an AI website builder, describe the look in words and exact values (colors,
    fonts, spacing) in your instructions to it.
 4. **The project's rules win.** Follow the project's established patterns, component library,
-   styling approach, and anything in its CLAUDE.md over what the kit suggests.
+   styling approach, and anything in its CLAUDE.md (AGENTS.md in Codex and Cursor) over what the kit suggests.
 
 These are look-and-feel *inspirations*, not official brand assets. Licensing details are in
 `ATTRIBUTION.md` (upstream is MIT).

@@ -1,6 +1,6 @@
 ---
 name: continue-in-new-session
-description: Use when the person's message starts with "continue in new session" (also "continue in a new session", "continue in a fresh session", "hand this off") because the work is NOT finished and the chat is getting full — save everything, record the work as in progress, and hand over a kickoff prompt the next chat can resume from. Do NOT fire when they also say "wind down", when they ask you to write, build or explain this skill or quote the phrase, or when they ask how it works.
+description: Use when the message starts with "continue in new session" (also "continue in a new session", "continue in a fresh session", "hand this off") and the work is NOT finished but the chat is full — save it as in progress, write a kickoff prompt. Do NOT fire alongside "wind down", or when this skill is asked about or quoted.
 ---
 
 # Continue in a new session — hand off unfinished work
@@ -52,7 +52,7 @@ fails, and the counts. The next chat must be able to tell problems it inherited 
 
 ## STEP 3 — Record it as IN PROGRESS
 
-Use the `## Record files` table in this folder's CLAUDE.md:
+Use the `## Record files` table in this folder's CLAUDE.md (AGENTS.md in Codex and Cursor):
 - SESSION_LOG entry whose **"Left open"** section starts with "Where this stopped:" and names the
   next concrete action.
 - BACKLOG: unfinished items `[~]` with the exact stopping point; finished ones `[x]`.

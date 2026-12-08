@@ -1,0 +1,7 @@
+{
+  "name": "starter-kit",
+  "version": "0.3.0",
+  "description": "Setup, coaching, and the session skills Ferny works with: wind down, continue in new session, autopilot, research, and more",
+  "hooks": "./hooks/codex-hooks.json",
+  "skills": "./skills/"
+}

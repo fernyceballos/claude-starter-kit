@@ -1,11 +1,14 @@
 #!/bin/bash
-# starter-kit-apply <operator|researcher|builder>... <folder>
+# starter-kit-apply [--instructions <CLAUDE.md|AGENTS.md>] <operator|researcher|builder>... <folder>
 # Sets up a folder with one or more starter kits without overwriting anything. Prints one line per item:
 #   filled docs/X | kept docs/X | CLAUDE.md <id>: added|kept | settings: <report> |
 #   git: initialized|already a repo | filled|added N|kept .gitignore
 # (plus a "warning: … inside OneDrive …" line first when the folder is inside OneDrive)
 # and finishes with "applied <kit> to <folder>". It never commits and never runs `git add`.
-# Exit 0 ok, 2 bad arguments, an unknown kit, an unsafe folder (/, home, Desktop, Documents,
+# --instructions AGENTS.md (for Codex and Cursor) writes the kit sections to AGENTS.md instead of
+# CLAUDE.md (lines read "AGENTS.md <id>: added|kept"), skips the Claude Code settings step (prints
+# "settings: skipped (Claude Code only)") and writes nothing under .claude/. Default: CLAUDE.md.
+# Exit 0 ok, 2 bad arguments (also an --instructions value other than those two), an unknown kit, an unsafe folder (/, home, Desktop, Documents,
 # Downloads, and on a PC OneDrive and its Desktop and Documents) or a settings file that is not valid JSON, 1 when a step failed (a docs file that
 # could not be copied, a merge that failed): the final "applied" line is then not printed.
 set -u
@@ -13,10 +16,20 @@ set -u
 PLUGIN="$(cd "$(dirname "$0")/.." && pwd)"
 KITS="$PLUGIN/kits"
 
-usage() { echo "usage: starter-kit-apply <operator|researcher|builder>... <folder>" >&2; exit 2; }
+usage() { echo "usage: starter-kit-apply [--instructions <CLAUDE.md|AGENTS.md>] <operator|researcher|builder>... <folder>" >&2; exit 2; }
+
+INSTR="CLAUDE.md"
+if [ "${1:-}" = "--instructions" ]; then
+  [ $# -ge 2 ] || usage
+  INSTR="$2"; shift 2
+  case "$INSTR" in
+    CLAUDE.md|AGENTS.md) ;;
+    *) echo "unknown --instructions file: $INSTR (use CLAUDE.md or AGENTS.md)" >&2; exit 2 ;;
+  esac
+fi
 
 # Several kits: apply them one by one, in the order given, but keep only one backup of each file
-# the person had BEFORE this run. Without this, the second kit backs up the CLAUDE.md, settings
+# the person had BEFORE this run. Without this, the second kit backs up the CLAUDE.md (or AGENTS.md), settings
 # and .gitignore the first kit made seconds earlier, which leaves clutter that holds nothing of
 # theirs. Ends with "applied <kit> <kit>... to <folder>".
 if [ $# -gt 2 ]; then
@@ -28,7 +41,7 @@ if [ $# -gt 2 ]; then
   done
   SNAP="$(mktemp -d "${TMPDIR:-/tmp}/starter-kit-apply.XXXXXX")" || exit 1
   trap 'rm -rf "$SNAP"' EXIT
-  TRACKED=(CLAUDE.md .claude/settings.json .gitignore)
+  TRACKED=("$INSTR" .claude/settings.json .gitignore)
   i=0
   for f in "${TRACKED[@]}"; do
     [ -f "$FOLDER/$f" ] && cp -p "$FOLDER/$f" "$SNAP/orig-$i"
@@ -36,7 +49,7 @@ if [ $# -gt 2 ]; then
     i=$((i + 1))
   done
   for k in "${KITLIST[@]}"; do
-    out="$(bash "$0" "$k" "$FOLDER")"; rc=$?
+    out="$(bash "$0" --instructions "$INSTR" "$k" "$FOLDER")"; rc=$?
     printf '%s\n' "$out" | grep -v '^applied ' 
     [ "$rc" -eq 0 ] || exit "$rc"
   done
@@ -139,10 +152,10 @@ copy_docs() { # <docs source folder>
 copy_docs "$KITS/common/docs"
 copy_docs "$KITS/$KIT/docs"
 
-# 4. CLAUDE.md sections: common, then the kit. The merge helper backs the file up each time it
+# 4. CLAUDE.md (or AGENTS.md) sections: common, then the kit. The merge helper backs the file up each time it
 # changes it; here that would mean a pointless backup of our own half-finished file, so we
 # keep only one backup of what the person had before this run (none if there was no file).
-CM="$FOLDER/CLAUDE.md"
+CM="$FOLDER/$INSTR"
 CM_ORIG=""
 if [ -f "$CM" ]; then
   CM_ORIG="$(mktemp "${TMPDIR:-/tmp}/starter-kit-claudemd.XXXXXX")" || exit 1
@@ -153,7 +166,7 @@ CM_BAKS_BEFORE="$(ls -d "$CM".bak-* 2>/dev/null | LC_ALL=C sort)"
 for id in common "$KIT"; do
   res="$(bash "$PLUGIN/bin/starter-kit-claudemd-merge" "$CM" "$KITS/$id/CLAUDE.section.md" "$id")" \
     || { echo "could not merge the $id section into $CM" >&2; exit 1; }
-  echo "CLAUDE.md $id: $res"
+  echo "$INSTR $id: $res"
 done
 CM_BAKS_AFTER="$(ls -d "$CM".bak-* 2>/dev/null | LC_ALL=C sort)"
 if [ "$CM_BAKS_BEFORE" != "$CM_BAKS_AFTER" ]; then
@@ -168,19 +181,23 @@ fi
 [ -z "$CM_ORIG" ] || { rm -f "$CM_ORIG"; trap - EXIT; }
 
 # 5. settings.json
-SETTINGS_EXISTED=0
-[ -e "$FOLDER/.claude/settings.json" ] && SETTINGS_EXISTED=1
-res="$(bash "$PLUGIN/bin/starter-kit-settings-merge" "$FOLDER/.claude/settings.json" "$KITS/$KIT/settings.json")"
-rc=$?
-if [ "$rc" -ne 0 ]; then
-  exit "$rc"   # the helper already said why on stderr (exit 2 = invalid JSON, nothing written)
-fi
-if [ -n "$res" ]; then
-  printf '%s\n' "$res" | while IFS= read -r line; do echo "settings: $line"; done
-elif [ "$SETTINGS_EXISTED" -eq 1 ]; then
-  echo "settings: kept"
+if [ "$INSTR" = CLAUDE.md ]; then
+  SETTINGS_EXISTED=0
+  [ -e "$FOLDER/.claude/settings.json" ] && SETTINGS_EXISTED=1
+  res="$(bash "$PLUGIN/bin/starter-kit-settings-merge" "$FOLDER/.claude/settings.json" "$KITS/$KIT/settings.json")"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    exit "$rc"   # the helper already said why on stderr (exit 2 = invalid JSON, nothing written)
+  fi
+  if [ -n "$res" ]; then
+    printf '%s\n' "$res" | while IFS= read -r line; do echo "settings: $line"; done
+  elif [ "$SETTINGS_EXISTED" -eq 1 ]; then
+    echo "settings: kept"
+  else
+    echo "settings: filled .claude/settings.json"
+  fi
 else
-  echo "settings: filled .claude/settings.json"
+  echo "settings: skipped (Claude Code only)"
 fi
 
 # 6. git: initialize only when the folder isn't already inside a repo. Never add or commit.

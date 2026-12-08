@@ -3,11 +3,16 @@
 Make a new folder called `my-first-project` inside a `Projects` folder in your home folder. Open
 it in Claude Code (the Claude desktop app is easiest), and paste everything inside the box below
 as your first message. Claude will ask what kind of computer you have and guide you from there.
+Using Codex (in the ChatGPT desktop app) or Cursor instead? Open the same folder there and paste
+the same prompt.
 
 ```
 Set me up with Ferny's Claude Code starter kit. I'm new to this, so explain each step in plain
 words, and when something needs me (a password, a click, a sign-in), stop and tell me exactly
 what to do, then wait.
+
+If you are not Claude Code: "Claude" in these steps means you, and "quit Claude" means quit
+your own app.
 
 Do these steps in order. After each one, check it worked before moving on. If a step fails, stop
 and tell me in plain words what happened and what to do, and if I'm stuck, tell me to contact my
@@ -54,7 +59,10 @@ press Enter) instead.
      open the Microsoft Store, search for "App Installer", click Get or Update, and wait for me.
      If the Store won't open or App Installer won't install, this computer may be managed by my
      work: tell me to ask my IT team, or to contact my coach, and stop.
-   - Check `git --version`, `jq --version` and `gh --version`. If any are missing, first tell me
+   - Check `git --version`, `jq --version` and `gh --version`. If you are not Claude Code, also
+     check that `C:\Program Files\Git\bin\bash.exe` exists, and count Git as missing if it
+     doesn't, even when `git --version` works: another app can bring its own Git, and the kit
+     needs the standard one. If any are missing, first tell me
      in one line that installing them this way accepts winget's terms for me. Then install only
      the missing ones, one at a time, and give each one plenty of time (Git takes a few minutes):
      `winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements`
@@ -73,8 +81,11 @@ press Enter) instead.
      restart the whole computer once, then paste the prompt again. Still missing after that → tell
      me to contact my coach.
    - From here on, on a Windows PC, run every command in Git Bash (your Bash tool), not in
-     PowerShell. If you have no Bash tool after the restart, Git for Windows isn't working: tell
-     me to contact my coach.
+     PowerShell. If you are Claude Code and you have no Bash tool after the restart, Git for
+     Windows isn't working: tell me to contact my coach. If you are another agent, write each
+     command to a `.sh` file and run it from PowerShell with
+     `& "C:\Program Files\Git\bin\bash.exe" "<that file>"`; if that file isn't there after the
+     restart, tell me to contact my coach.
 
 3. Connect to GitHub. First explain in one or two plain sentences what GitHub is: a website where
    my coach keeps the kit, and my free GitHub account is my key to it.
@@ -90,6 +101,11 @@ press Enter) instead.
    - Check it with `gh auth status`, then run `gh auth setup-git`.
    - Run `gh repo view fernyceballos/claude-starter-kit --json name`. If that fails, my invite isn't accepted yet:
      tell me to check my email for the GitHub invite, or to ask my coach to invite my username.
+
+If you are Claude Code, do steps 4–6. If you are any other agent (Codex, Cursor or another),
+skip steps 4–6. Instead read the kit's instructions for other tools:
+`gh api repos/fernyceballos/claude-starter-kit/contents/OTHER-TOOLS.md -H 'Accept: application/vnd.github.raw'`,
+and follow the section for your tool.
 
 Note for steps 4 and 5: if `claude --version` doesn't work (the desktop app doesn't always add
 the `claude` command), use the desktop app's Plugins screen instead. I don't know where anything
@@ -129,7 +145,7 @@ from: Anthropic's own plugin list (Superpowers) goes into the app's own folder, 
    If either one fails with a sign-in or "not found" error, run `gh auth setup-git` again and
    retry once.
 
-6. Find the installed kit: `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`
+6. Find the installed kit: `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`
    (it checks every place the kit can be installed: the `claude` command's record, then the
    desktop app's own plugin folders on a Mac or a Windows PC). If it prints nothing, the install in step 5 didn't finish:
    go back to it. Read `skills/setup/SKILL.md` in that folder and follow it now, in this chat,

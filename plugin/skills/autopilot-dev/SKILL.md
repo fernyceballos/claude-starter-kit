@@ -1,6 +1,6 @@
 ---
 name: autopilot-dev
-description: Use when the person's message STARTS with "autopilot dev" (also "autopilot to dev", or just "autopilot") after a feature has been talked through in this chat — their hands-off grant to build it completely, check it end to end on dev (draft/preview/test mode, or the local dev server), decide everything without asking, and stop at "ready to go live". Do NOT fire on a mid-sentence mention ("let's not autopilot this", "what does autopilot do?") or on a question that starts with "autopilot" ("autopilot sounds scary, what is it?"), and do NOT fire for "autopilot prod" — that sibling also goes live.
+description: Use when the message STARTS with "autopilot dev" (also "autopilot to dev", or just "autopilot") after a feature was discussed — build and test it on dev without asking, stop at "ready to go live". Do NOT fire on a mid-sentence mention, a question about autopilot, or "autopilot prod".
 ---
 
 # Autopilot dev

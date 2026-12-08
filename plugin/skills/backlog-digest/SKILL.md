@@ -1,6 +1,6 @@
 ---
 name: backlog-digest
-description: Use when the person asks for a "backlog digest", "backlog review", "review the backlog", "what's on the shelf", or "go through the backlog". Each run sweeps finished items out of docs/BACKLOG.md into the archive, checks every picked item against the record (and git in code folders) so already-done work is proposed for closing instead of pitched again, walks the person through up to 10 shelved items in plain English with one call each (build soon / keep sleeping until a date / kill it), records every verdict in docs/backlog-digest.json so nothing is pitched twice, and applies the answers to the backlog. Do NOT fire for a question about one specific item (answer it, then offer to record the outcome), and never build anything in the same chat.
+description: Use when asked for a "backlog digest", "backlog review", "review the backlog", "what's on the shelf", or "go through the backlog". Clears done items from docs/BACKLOG.md and gets a build / sleep / kill call on up to 10 shelved items. Do NOT fire for one specific item; never build here.
 ---
 
 # Backlog digest — a regular review of shelved work

@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${PLUGIN_ROOT}/hooks/phrase-triggers.sh\" --tool codex",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe -c 'IFS=; exec bash $PLUGIN_ROOT/hooks/phrase-triggers.sh --tool codex'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${PLUGIN_ROOT}/hooks/session-start.sh\" --tool codex",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe -c 'IFS=; exec bash $PLUGIN_ROOT/hooks/session-start.sh --tool codex'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

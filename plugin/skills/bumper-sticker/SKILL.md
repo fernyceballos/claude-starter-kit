@@ -1,6 +1,6 @@
 ---
 name: bumper-sticker
-description: Use when the person says "bumper sticker" — e.g. "bumper sticker that", "give me the bumper sticker", "explain that as a bumper sticker", "bumper sticker version". Compresses whatever was just being discussed into scannable plain English — bulleted, HARD CAP 20 words per bullet, no jargon, no code identifiers, no preamble. Also fires when they ask for something "in plain english, bulleted", "in 5th grade english", or "quickly so I can understand it". Two shapes — EXPLANATION (default, the bullets) and DECISION (the four-part Question/Context/Recommendation/Confidence format). Do NOT fire for prompts being authored to Claude Code, commit messages, GitHub issues, or spec/plan documents — those are technical-audience surfaces where full detail belongs.
+description: Use when the person says "bumper sticker" or wants something "in plain english, bulleted", "in 5th grade english", or "quickly so I can understand it". Plain bullets of 20 words max, or a decision brief. Do NOT fire for prompts to an AI, commit messages, GitHub issues, or spec/plan docs.
 ---
 
 # Bumper sticker

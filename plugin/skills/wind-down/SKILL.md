@@ -1,6 +1,6 @@
 ---
 name: wind-down
-description: Use when the person's message starts with "wind down" (also "wind-down", "winddown", "close out the session", "end the session", or a message that is only "wrap up" / "let's wrap up" / "wrap up the session") to close out a chat whose work is FINISHED — update the record first, then clean up, then (only if needed) write a kickoff prompt last. Do NOT fire when the phrase is only mentioned or asked about ("how does wind down work?", "I use the wind down skill"), for an ordinary request that starts with "wrap up" ("wrap up the email"), for a plain "are we done?" check, or when the work is not finished (use continue-in-new-session instead).
+description: Use when the message starts with "wind down" (also "wind-down", "winddown", "close out the session", "end the session", or only "wrap up" / "let's wrap up" / "wrap up the session") and the work is FINISHED — update the record, clean up, kickoff prompt last. Do NOT fire on a mention or question ("how does wind down work?"), "wrap up the email", "are we done?", or unfinished work.
 ---
 
 # Wind down — update the record FIRST, kickoff prompt LAST
@@ -29,7 +29,7 @@ them **in order**.
 
 ## STEP 1 — Update the record (the step that gets skipped)
 
-Find the record files in this folder's CLAUDE.md, in the `## Record files` table. Make each one
+Find the record files in this folder's CLAUDE.md (AGENTS.md in Codex and Cursor), in the `## Record files` table. Make each one
 true about this chat. Work from **evidence** — `git log`, `git status`, the files, and the real
 pages, settings and tools you touched — never from memory.
 
@@ -46,7 +46,7 @@ pages, settings and tools you touched — never from memory.
 1f. **Playbooks:** did we find a repeatable way to do something (write one), or did one go
     stale (changed button names, paths)? State a verdict on its own line:
     `Playbooks: none needed — why`, or exactly what you changed.
-1g. **Help pages (only if the CLAUDE.md has a "Help pages" section):** did this chat make any
+1g. **Help pages (only if the CLAUDE.md or AGENTS.md has a "Help pages" section):** did this chat make any
     help page or release note wrong or missing? State a verdict on its own line.
 1h. **Any other file in the `## Record files` table** that this chat changed: update it too.
     The list above is the usual set, not the whole rule.

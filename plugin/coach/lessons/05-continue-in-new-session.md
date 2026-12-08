@@ -19,6 +19,8 @@ gets lost when you switch chats, even things you only said out loud in the chat.
   remind you, so glance at it now and then.
 - **In the Terminal:** the bottom of your screen says **"chat 60% full → say continue in new
   session"**.
+- **In Codex:** type **/status**. When the **Context** line says about **40% left**, it's time.
+  Codex won't remind you, so check after any long piece of work.
 - Or Claude tells you the chat "just got squeezed to make room".
 
 ## Next time

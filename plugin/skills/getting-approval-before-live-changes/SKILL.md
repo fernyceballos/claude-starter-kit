@@ -1,6 +1,6 @@
 ---
 name: getting-approval-before-live-changes
-description: Use when about to send, publish, update, delete, or change a setting in any live account or tool the person uses (the ones in docs/MAP.md, or any other) — messages to real people, pages or sites going live, automations that message people, billing or plans, domains or DNS, bulk edits, or pushing code that deploys.
+description: Use when about to send, publish, update, delete or change a setting in a live account or tool — messages to real people, pages going live, automations that message people, billing, domains or DNS, bulk edits, or pushing code that deploys.
 ---
 
 # Getting approval before live changes

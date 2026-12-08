@@ -1,6 +1,6 @@
 ---
 name: video-analysis
-description: Use when the person wants Claude to "watch" a video or a batch of videos and say what's in it — a Loom, a YouTube or TikTok link, a social media reel, a webinar replay, or a video file on their computer. Gets a transcript and a set of still frames, actually looks at the frames, and reports what is said AND shown. Also used by social-research for each post.
+description: Use when asked to "watch" a video or batch of videos and say what's in it — a Loom, YouTube or TikTok link, a reel, a webinar replay, or a video file. Reads the transcript AND looks at still frames. Also used by social-research.
 ---
 
 # Video analysis — "watching" a video

@@ -34,6 +34,8 @@ Feeling confident after a few weeks? Type **autopilot dev** after you've talked 
 and Claude builds and tests it on your computer without asking more questions. It stops before
 anything goes live.
 
+In Codex, worktrees work a little differently: ask Codex how it keeps each chat's changes apart.
+
 ## Next time
 Next time you start two jobs in the same builder folder at once, tick **Worktree** in each new chat
 before your first message.

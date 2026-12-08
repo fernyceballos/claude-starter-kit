@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.starter-kit/codex-hook.sh\" phrase-triggers",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe -c 'IFS=; exec bash $HOME/.starter-kit/codex-hook.sh phrase-triggers'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.starter-kit/codex-hook.sh\" session-start",
+            "commandWindows": "C:\\PROGRA~1\\Git\\bin\\bash.exe -c 'IFS=; exec bash $HOME/.starter-kit/codex-hook.sh session-start'",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

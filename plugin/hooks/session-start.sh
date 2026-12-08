@@ -14,17 +14,28 @@ command -v jq >/dev/null 2>&1 || exit 0
 # -b: Windows' jq (jq.exe in Git Bash) ends lines with CRLF without it. Old jq (1.6) has no -b.
 if command jq -b -n 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; fi
 
-root="${CLAUDE_PLUGIN_ROOT:-}"
-[ -n "$root" ] || exit 0
-state="$root/bin/starter-kit-state"
-[ -x "$state" ] || exit 0
+# --tool <name>: which assistant runs this hook (default claude). Non-Claude tools get their own
+# state keys (starter-kit-state --tool) so Claude's "already offered" marks don't hide things there.
+tool="claude"
+if [ "${1:-}" = "--tool" ] && [ -n "${2:-}" ]; then tool="$2"; fi
+
+# Kit folder: Claude's variable, then Codex's, then the folder above this script.
+root="${CLAUDE_PLUGIN_ROOT:-${PLUGIN_ROOT:-}}"
+if [ -z "$root" ]; then
+  root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)" || exit 0
+fi
+state_bin="$root/bin/starter-kit-state"
+[ -x "$state_bin" ] || exit 0
+state() { "$state_bin" --tool "$tool" "$@"; }
 
 input="$(cat)"
 source_kind="$(printf '%s' "$input" | jq -r '.source // empty' 2>/dev/null)" || exit 0
 cwd="$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)" || exit 0
+# Codex may not send cwd: use the folder the hook runs in.
+[ -n "$cwd" ] || cwd="$PWD"
 
 case "$source_kind" in
-  startup|compact) "$state" set hooks-seen "$(date +%F)" >/dev/null 2>&1 || true ;;
+  startup|compact) state set hooks-seen "$(date +%F)" >/dev/null 2>&1 || true ;;
 esac
 
 nl='
@@ -38,9 +49,13 @@ case "$source_kind" in
     ;;
   startup)
     # Coaching offer: once, and never after the coaching is done.
-    if ! "$state" has coach-done && ! "$state" has coach-offered; then
-      "$state" set coach-offered yes
-      add "KIT-OFFER-COACH: In one sentence at the start of your first reply, offer the person a short walkthrough of how to work with Claude (they just say \"coach me\"). Offer it once only; do not bring it up again."
+    if ! state has coach-done && ! state has coach-offered; then
+      state set coach-offered yes
+      if [ "$tool" = "claude" ]; then
+        add "KIT-OFFER-COACH: In one sentence at the start of your first reply, offer the person a short walkthrough of how to work with Claude (they just say \"coach me\"). Offer it once only; do not bring it up again."
+      else
+        add "KIT-OFFER-COACH: In one sentence at the start of your first reply, offer the person a short walkthrough of how to work with your AI assistant (they just say \"coach me\"). Offer it once only; do not bring it up again."
+      fi
     fi
 
     # Folder tip: once per folder, only where the kit hasn't set the folder up. Inside a git
@@ -51,9 +66,9 @@ case "$source_kind" in
       common="$(git -C "$cwd" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || common=""
       [ -z "$common" ] || tipkey="$common"
     fi
-    if [ -n "$cwd" ] && ! "$state" has-line folders-tipped "$tipkey"; then
-      if ! grep -qF '<!-- starter-kit:' "$cwd/CLAUDE.md" 2>/dev/null; then
-        "$state" add-line folders-tipped "$tipkey"
+    if [ -n "$cwd" ] && ! state has-line folders-tipped "$tipkey"; then
+      if ! grep -qF '<!-- starter-kit:' "$cwd/CLAUDE.md" "$cwd/AGENTS.md" 2>/dev/null; then
+        state add-line folders-tipped "$tipkey"
         add "KIT-TIP-FOLDER: This folder has not been set up yet. Mention it once, in one line: \"Say start a project to set this folder up.\""
       fi
     fi
@@ -61,11 +76,11 @@ case "$source_kind" in
     # What's new: silent the first time ever, announced after each version change.
     version="$(jq -r '.version // empty' "$root/.claude-plugin/plugin.json" 2>/dev/null)"
     if [ -n "$version" ]; then
-      seen="$("$state" get last-seen-version)"
+      seen="$(state get last-seen-version)"
       if [ -z "$seen" ]; then
-        "$state" set last-seen-version "$version"
+        state set last-seen-version "$version"
       elif [ "$seen" != "$version" ]; then
-        "$state" set last-seen-version "$version"
+        state set last-seen-version "$version"
         add "KIT-WHATS-NEW: The starter kit was updated to version $version. Read the top entry of $root/../CHANGELOG.md if that file exists, otherwise $root/CHANGELOG.md, and tell the person what changed in two plain bullets."
       fi
     fi

@@ -3,6 +3,10 @@
 #   $HOME/.claude/starter-kit/state/
 # (outside the plugin folder, so it survives plugin updates).
 #
+#   starter-kit-state [--tool <name>] <command> ...
+#     --tool keeps the per-tool keys (setup-done, hooks-seen, coach-offered, folders-tipped,
+#     last-seen-version) separate for each tool: with a name other than "claude" they are stored as <key>-<name>.
+#     No --tool, or --tool claude, is the original behaviour. <name> is lowercase letters only.
 #   starter-kit-state get <key>            print the value (nothing if unset; exit 0)
 #   starter-kit-state set <key> <value>    store a value
 #   starter-kit-state has <key>            exit 0 if the key exists, 1 if not
@@ -12,9 +16,9 @@
 #   starter-kit-state add-line <key> <line>   append a line to a list file (no duplicates)
 #   starter-kit-state has-line <key> <line>   exit 0 if the exact line is in the list file
 #
-# Keys used: coach-done, coach-offered, last-seen-version, research-warned,
-# coach-progress (via "coach"), folders-tipped (a list of folder paths), hooks-seen (the date the
-# start-of-chat trigger last ran).
+# Keys used: setup-done, coach-done, coach-offered, last-seen-version (the kit version this tool
+# last announced), research-warned, coach-progress (via "coach"), folders-tipped (a list of folder
+# paths), hooks-seen (the date the start-of-chat trigger last ran).
 set -u
 
 DIR="${HOME:-}/.claude/starter-kit/state"
@@ -32,24 +36,47 @@ valid_key() { # letters, digits and dashes only, so a key can never be a path
 
 ensure_dir() { mkdir -p "$DIR" 2>/dev/null || die "cannot create $DIR"; }
 
+TOOL=""
+if [ "${1:-}" = "--tool" ]; then
+  [ $# -ge 2 ] || die "usage: --tool <name> <command> ..."
+  case "$2" in
+    ""|*[!a-z]*) die "bad tool: $2" ;;
+  esac
+  TOOL="$2"
+  shift 2
+fi
+
+tool_key() { # per-tool keys get a -<tool> suffix (claude keeps the plain name); the rest are shared
+  case "$TOOL" in
+    ""|claude) printf '%s' "$1"; return ;;
+  esac
+  case "$1" in
+    setup-done|hooks-seen|coach-offered|folders-tipped|last-seen-version) printf '%s-%s' "$1" "$TOOL" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 cmd="${1:-}"
 case "$cmd" in
   get)
     [ $# -eq 2 ] || die "usage: get <key>"
     valid_key "$2" || die "bad key: $2"
-    [ -f "$DIR/$2" ] && cat "$DIR/$2"
+    K="$(tool_key "$2")"
+    [ -f "$DIR/$K" ] && cat "$DIR/$K"
     exit 0
     ;;
   set)
     [ $# -eq 3 ] || die "usage: set <key> <value>"
     valid_key "$2" || die "bad key: $2"
+    K="$(tool_key "$2")"
     ensure_dir
-    printf '%s\n' "$3" > "$DIR/$2" || die "cannot write $2"
+    printf '%s\n' "$3" > "$DIR/$K" || die "cannot write $K"
     ;;
   has)
     [ $# -eq 2 ] || die "usage: has <key>"
     valid_key "$2" || die "bad key: $2"
-    [ -e "$DIR/$2" ]
+    K="$(tool_key "$2")"
+    [ -e "$DIR/$K" ]
     exit $?
     ;;
   coach)
@@ -75,15 +102,17 @@ case "$cmd" in
   add-line)
     [ $# -eq 3 ] || die "usage: add-line <key> <line>"
     valid_key "$2" || die "bad key: $2"
+    K="$(tool_key "$2")"
     ensure_dir
-    if ! grep -qxF -- "$3" "$DIR/$2" 2>/dev/null; then
-      printf '%s\n' "$3" >> "$DIR/$2" || die "cannot write $2"
+    if ! grep -qxF -- "$3" "$DIR/$K" 2>/dev/null; then
+      printf '%s\n' "$3" >> "$DIR/$K" || die "cannot write $K"
     fi
     ;;
   has-line)
     [ $# -eq 3 ] || die "usage: has-line <key> <line>"
     valid_key "$2" || die "bad key: $2"
-    grep -qxF -- "$3" "$DIR/$2" 2>/dev/null && exit 0
+    K="$(tool_key "$2")"
+    grep -qxF -- "$3" "$DIR/$K" 2>/dev/null && exit 0
     exit 1
     ;;
   *)
