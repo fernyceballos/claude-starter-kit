@@ -13,7 +13,9 @@ It also teaches you the way of working that keeps Claude sharp: one chat per job
 at the end, **continue in new session** when a chat gets full, and nothing goes live without
 your yes.
 
-## Getting started
+Using Codex? Follow the [Codex setup guide](CODEX-BOOTSTRAP.md) for project roles and skills.
+
+## Getting started with Claude Code
 
 Works on a Mac or a Windows PC. On a Windows PC, use the Claude desktop app.
 
