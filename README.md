@@ -35,6 +35,10 @@ Your setup takes about 20–30 minutes, most of it waiting for installs.
   Say **update the kit**. Rather not have it update by itself? Say **turn off the kit's automatic
   updates**. In Codex the kit tells you when a new version is out; in
   Cursor, say **update the kit** now and then.
+- **On a Mac, and Claude can't reach your Chrome?** (No Claude in Chrome extension, or it won't
+  connect.) Ask Claude to use your Chrome anyway. It works in its own labelled window and asks you to
+  turn on one Chrome setting first. Turn that setting off when you're done: while it's on, any app on
+  your Mac can run scripts in your web pages.
 - **Forgot how something works?** Say **coach me**, or **show me the guide** for the field guide:
   every phrase, when to say it, and where things are in the app, on one page you keep.
 - **Stuck?** Contact ferny@attractionmarketing.com.

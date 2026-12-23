@@ -1,5 +1,11 @@
 # What's new in the starter kit
 
+## 0.5.0 — 2026-12-23
+
+- **New, Mac only: Claude can use your Chrome without the extension**, in its own labelled window, with
+  an orange pointer so you can watch. Claude asks you to turn on one Chrome setting first and tells
+  you the risk; turn it off again when you're done.
+
 ## 0.4.1 — 2026-12-22
 
 - **Fixed for Windows user names with an apostrophe** (like O'Neil). Setup couldn't find the kit,

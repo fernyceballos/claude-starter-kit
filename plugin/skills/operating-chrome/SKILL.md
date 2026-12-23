@@ -7,6 +7,9 @@ description: Use when driving the person's signed-in browser with the Chrome too
 
 **Not in Claude Code?** Read "Not in Claude Code" at the end first.
 
+**On a Mac with no Claude in Chrome tools in this session, or the extension won't connect?** Use
+`driving-chrome-without-extension` instead.
+
 **REQUIRED BACKGROUND:** `anthropic-skills:chrome-browser` (loading the tools, permissions).
 Full detail and the Mac-only commands: `references/chrome-gotchas.md` next to this file. This skill
 is the checklist.
