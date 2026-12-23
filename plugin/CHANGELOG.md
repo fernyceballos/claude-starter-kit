@@ -1,5 +1,11 @@
 # What's new in the starter kit
 
+## 0.4.1 — 2026-12-22
+
+- **Fixed for Windows user names with an apostrophe** (like O'Neil). Setup couldn't find the kit,
+  stopped at your settings with a "not valid JSON" message, and didn't start the project's save
+  history. All of that works now.
+
 ## 0.4.0 — 2026-12-22
 
 - **The kit now updates itself** in Claude Code. When you start a chat, it looks for a new version in

@@ -31,8 +31,9 @@ command -v jq >/dev/null 2>&1 || { echo "jq is required but was not found" >&2; 
 # -b: Windows' jq (jq.exe in Git Bash) ends lines with CRLF without it. Old jq (1.6) has no -b.
 if command jq -b -n 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; fi
 
-# The kit's defaults must be a JSON object.
-[ -f "$DEFAULTS" ] && jq -e 'type == "object"' "$DEFAULTS" >/dev/null 2>&1 \
+# The kit's defaults must be a JSON object. (Files go to jq through "<": Windows' jq can't open a
+# path with an apostrophe in it, like C:\Users\O'Neil.)
+[ -f "$DEFAULTS" ] && jq -e 'type == "object"' < "$DEFAULTS" >/dev/null 2>&1 \
   || { echo "not valid JSON: $DEFAULTS" >&2; exit 2; }
 
 EXISTED=0
@@ -40,7 +41,7 @@ CURRENT='{}'
 if [ -e "$TARGET" ]; then
   EXISTED=1
   if [ -s "$TARGET" ] && [ -n "$(tr -d ' \t\r\n' < "$TARGET" | head -c 1)" ]; then
-    jq -e 'type == "object"' "$TARGET" >/dev/null 2>&1 \
+    jq -e 'type == "object"' < "$TARGET" >/dev/null 2>&1 \
       || { echo "not valid JSON: $TARGET" >&2; exit 2; }
     CURRENT="$(cat "$TARGET")"
   fi
@@ -81,9 +82,9 @@ def mrg($y; $k; $p):
             .r += ["kept \($path) (yours: \($yv | tojson), kit: \($kv | tojson))"]
           end
       end);
-mrg($cur; $def[0]; [])'
+mrg($cur; $def; [])'
 
-RESULT="$(jq -n -c --argjson cur "$CURRENT" --slurpfile def "$DEFAULTS" --argjson sets "$SETS" "$JQ_PROG")" \
+RESULT="$(jq -n -c --argjson cur "$CURRENT" --argjson def "$(cat "$DEFAULTS")" --argjson sets "$SETS" "$JQ_PROG")" \
   || { echo "could not merge $TARGET" >&2; exit 2; }
 
 REPORT="$(printf '%s' "$RESULT" | jq -r '.r[]')" || { echo "could not merge $TARGET" >&2; exit 2; }

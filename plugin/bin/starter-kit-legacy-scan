@@ -68,7 +68,7 @@ plugins_json() {
         | if (contains("everything-claude-code") or startswith("ecc@")) then {id: ., kind: "ecc"}
           elif contains("karpathy") then {id: ., kind: "karpathy"}
           else empty end ]
-    else [] end' "$PLUGINS_FILE" 2>/dev/null || echo '[]'
+    else [] end' < "$PLUGINS_FILE" 2>/dev/null || echo '[]'
 }
 
 SAME="$(same_name | to_json)"

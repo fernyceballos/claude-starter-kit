@@ -22,7 +22,7 @@ and stop.
 **The Codex lookup** finds Codex's own copy of the kit. Never use the prompt's kit lookup (step 6)
 here: it also finds Claude's copy, and a student who has the Claude kit would skip the Codex
 install. In this section, `<kit>` is the folder this prints:
-`{ find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`
+`{ find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name 2>/dev/null < "$f" | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version < "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`
 
 **First, every time:** run the Codex lookup. If it prints a folder, the kit may already be
 installed (Codex can also keep a copy of the marketplace before anything is installed), so ask the
@@ -98,8 +98,8 @@ KIT-TIP-FOLDER note. Ignore both in this chat: setup covers them.
 
 ## Codex fallback (when the plugin install fails)
 
-1. Clone the kit repo to `~/.starter-kit/kit` (`git clone https://github.com/<the kit repo>.git
-   ~/.starter-kit/kit`). The kit folder is then `~/.starter-kit/kit/plugin` (the Codex lookup
+1. Clone the kit repo to `~/.starter-kit/kit`
+   (`(mkdir -p ~/.starter-kit && cd ~/.starter-kit && git clone https://github.com/<the kit repo>.git kit)`). The kit folder is then `~/.starter-kit/kit/plugin` (the Codex lookup
    finds it there too).
 2. Copy each folder in `~/.starter-kit/kit/plugin/skills/` into `~/.agents/skills/` (create it if
    needed). Codex reads skills from there.
@@ -109,7 +109,7 @@ KIT-TIP-FOLDER note. Ignore both in this chat: setup covers them.
    written there.
 4. Carry on from **Codex** step 3 (approve the hooks, restart, check, set up). These hooks already
    go through the launcher, so in step 5 skip "switch the plugin's own hooks off".
-5. Updating later ("update the kit"): `git -C ~/.starter-kit/kit pull`, copy the skill folders
+5. Updating later ("update the kit"): `(cd ~/.starter-kit/kit && git pull)`, copy the skill folders
    again, and approve the hooks again if they changed.
 
 ## Cursor

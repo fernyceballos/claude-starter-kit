@@ -201,20 +201,22 @@ else
 fi
 
 # 6. git: initialize only when the folder isn't already inside a repo. Never add or commit.
+# (Goes into the folder instead of `git -C`: on a PC, Git can't open a path with an apostrophe in it.)
+g() { (cd "$FOLDER" && git "$@"); }
 if ! command -v git >/dev/null 2>&1; then
   echo "git: not installed (skipped)"
-elif git -C "$FOLDER" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+elif g rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "git: already a repo"
 else
-  if ! git -C "$FOLDER" init -q -b main >/dev/null 2>&1; then
+  if ! g init -q -b main >/dev/null 2>&1; then
     # Older git without -b: init, then point HEAD at main.
-    git -C "$FOLDER" init -q >/dev/null 2>&1 \
-      && git -C "$FOLDER" symbolic-ref HEAD refs/heads/main >/dev/null 2>&1
+    g init -q >/dev/null 2>&1 \
+      && g symbolic-ref HEAD refs/heads/main >/dev/null 2>&1
   fi
-  if git -C "$FOLDER" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if g rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     # Keep line endings as they are: on a PC, Git's default would print an "LF will be replaced
     # by CRLF" warning for every file at the first save, and could turn scripts into CRLF ones.
-    git -C "$FOLDER" config core.autocrlf false
+    g config core.autocrlf false
     echo "git: initialized"
   else
     echo "git: could not initialize (skipped)"

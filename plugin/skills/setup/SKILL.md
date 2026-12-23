@@ -13,7 +13,7 @@ technical question. Report each step as **done**, **kept** (already theirs, left
 ## Find the kit's folder first
 
 Run `starter-kit-root`. If that command isn't found (it isn't on the path yet in the same chat as
-the install), use `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` (it checks every place the kit can be installed: the `claude` command's record, then the
+the install), use `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' < ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name 2>/dev/null < "$f" | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version < "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` (it checks every place the kit can be installed: the `claude` command's record, then the
 desktop app's own plugin folders on a Mac or a Windows PC). Call it `ROOT` below, and call its scripts as
 `"$ROOT/bin/<name>"`.
 
@@ -26,7 +26,7 @@ changes with its own name): follow the steps below with these changes, and say "
 they say "Claude".
 - **Kit folder:** `ROOT` is the folder Codex's own lookup prints, not `starter-kit-root` or the
   lookup above (that one also finds Claude's copy of the kit):
-  `{ find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`
+  `{ find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name 2>/dev/null < "$f" | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version < "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`
 - **Progress record:** every `starter-kit-state` call gets `--tool codex` right after the script
   name (`"$ROOT/bin/starter-kit-state" --tool codex has setup-done`), so Codex keeps its own
   progress even when Claude was set up on this computer too.
@@ -104,7 +104,9 @@ A kit goes into a project folder, never into the home folder (`~`), Desktop, Dow
 Documents themselves. If the current folder is one of those, `PROJECT` will be a new folder
 `~/Projects/<short-name>`. Suggest a name from what they want to do (question 2), and create it
 with `mkdir -p`. Otherwise `PROJECT` is the current folder. Always pass `PROJECT` as a full path,
-in quotes, to every script and git command (`git -C "$PROJECT" …`), so this works from any chat.
+in quotes, to every script, and go into it for git commands (`(cd "$PROJECT" && git …)`), so this
+works from any chat. (Not `git -C`: on a PC it fails when the person's user name has an apostrophe,
+like O'Neil. The same goes for handing such a path to `jq`: use `jq … < "<file>"`.)
 
 ---
 
@@ -242,8 +244,8 @@ a folder like `~/Projects/<name>` instead (their call). Then fill
 Commit **only what the kit created**: `CLAUDE.md` (`AGENTS.md` in Codex and Cursor), `.gitignore`, `.claude/settings.json` (skip it
 if git ignores it), and each `docs/<path>` from a `filled` line in step 9. Pass the same paths to
 both commands, so nothing the person had already staged gets swept in:
-`git -C "$PROJECT" add -- <paths>` then
-`git -C "$PROJECT" commit -m "Set up with the starter kit" -- <paths>`.
+`(cd "$PROJECT" && git add -- <paths>)` then
+`(cd "$PROJECT" && git commit -m "Set up with the starter kit" -- <paths>)`.
 Nothing to commit (everything was `kept`) → report "kept".
 
 ### 11. Mark it done
@@ -291,7 +293,7 @@ If they only want automatic updates off or on, run `"$ROOT/bin/starter-kit-updat
 **In Codex:** note the current version from `$ROOT/.claude-plugin/plugin.json` first. Then run
 `codex plugin marketplace upgrade starter-kit-marketplace`, and have the person quit and reopen
 the Codex app so it picks up the new version (Plugins tab → Starter kit shows it). If the kit came from the fallback clone (`~/.starter-kit/kit`), run
-`git -C ~/.starter-kit/kit pull` and copy each folder in its `plugin/skills/` over the ones in
+`(cd ~/.starter-kit/kit && git pull)` and copy each folder in its `plugin/skills/` over the ones in
 `~/.agents/skills/`. Either way, then tell the person to approve the starter kit's hooks again in
 Settings → Hooks (an update changes them). Find the new kit folder with Codex's own lookup (in
 "Which tool am I in?"). If `~/.starter-kit/codex-hook.sh` exists (setup pointed the hooks at it),
@@ -308,7 +310,7 @@ fallback-clone route, without the hooks step.
 3. If it says `not updated`, or that the version can't install itself here, or the file isn't there
    (a kit older than 0.4.0): run `claude plugin marketplace update starter-kit-marketplace`, then
    `claude plugin update starter-kit@starter-kit-marketplace`. No `claude` command → step 5.
-4. Find the new version by running `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` again (an update installs into a new folder),
+4. Find the new version by running `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' < ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name 2>/dev/null < "$f" | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version < "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` again (an update installs into a new folder),
    read its `.claude-plugin/plugin.json`, and report old → new. Then refresh the pieces that live
    outside the plugin, using the NEW folder: copy its `bin/starter-kit-statusline` over
    `~/.claude/starter-kit/statusline.sh`, and run its `skills/design-systems/refresh.sh` (quick if
