@@ -5,11 +5,12 @@
 #
 #   starter-kit-state [--tool <name>] <command> ...
 #     --tool keeps the per-tool keys (setup-done, hooks-seen, coach-offered, folders-tipped,
-#     last-seen-version) separate for each tool: with a name other than "claude" they are stored as <key>-<name>.
+#     last-seen-version, and every update-… key) separate for each tool: with a name other than "claude" they are stored as <key>-<name>.
 #     No --tool, or --tool claude, is the original behaviour. <name> is lowercase letters only.
 #   starter-kit-state get <key>            print the value (nothing if unset; exit 0)
 #   starter-kit-state set <key> <value>    store a value
 #   starter-kit-state has <key>            exit 0 if the key exists, 1 if not
+#   starter-kit-state unset <key>          forget a value (fine if it isn't there)
 #   starter-kit-state coach mark <n>       record lesson n done (no duplicates; 03 is stored as 3;
 #                                          not a whole number: exit 2)
 #   starter-kit-state coach list           print recorded lesson numbers, one per line
@@ -18,8 +19,10 @@
 #
 # Keys used: setup-done, coach-done, coach-offered, last-seen-version (the kit version this tool
 # last announced), research-warned, coach-progress (via "coach"), folders-tipped (a list of folder
-# paths), hooks-seen (the date the start-of-chat trigger last ran).
+# paths), hooks-seen (the date the start-of-chat trigger last ran), auto-update and update-…
+# (starter-kit-update).
 set -u
+LC_ALL=C; export LC_ALL # in other languages [a-z] also matches capitals
 
 DIR="${HOME:-}/.claude/starter-kit/state"
 
@@ -51,7 +54,7 @@ tool_key() { # per-tool keys get a -<tool> suffix (claude keeps the plain name);
     ""|claude) printf '%s' "$1"; return ;;
   esac
   case "$1" in
-    setup-done|hooks-seen|coach-offered|folders-tipped|last-seen-version) printf '%s-%s' "$1" "$TOOL" ;;
+    setup-done|hooks-seen|coach-offered|folders-tipped|last-seen-version|update-*) printf '%s-%s' "$1" "$TOOL" ;;
     *) printf '%s' "$1" ;;
   esac
 }
@@ -78,6 +81,12 @@ case "$cmd" in
     K="$(tool_key "$2")"
     [ -e "$DIR/$K" ]
     exit $?
+    ;;
+  unset)
+    [ $# -eq 2 ] || die "usage: unset <key>"
+    valid_key "$2" || die "bad key: $2"
+    K="$(tool_key "$2")"
+    rm -f "${DIR:?}/${K:?}" 2>/dev/null || die "cannot forget $K"
     ;;
   coach)
     case "${2:-}" in
@@ -116,7 +125,7 @@ case "$cmd" in
     exit 1
     ;;
   *)
-    die "usage: get|set|has|coach|add-line|has-line"
+    die "usage: get|set|has|unset|coach|add-line|has-line"
     ;;
 esac
 exit 0

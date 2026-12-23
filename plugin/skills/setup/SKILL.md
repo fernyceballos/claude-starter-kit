@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Use when the person says "set me up", "start a project", "set up this folder", "upgrade this project" ("make this a builder project") or "update the kit", or the kit's install prompt hands over. Asks a few easy questions, sets up the folder without overwriting anything, then hands over to the coach.
+description: Use when the person says "set me up", "start a project", "set up this folder", "upgrade this project" ("make this a builder project"), "update the kit" or "turn off the kit's automatic updates", or the kit's install prompt hands over. Asks a few easy questions, sets up the folder without overwriting anything, then hands over to the coach.
 ---
 
 # Setup — the starter kit's installer and project maker
@@ -30,6 +30,9 @@ they say "Claude".
 - **Progress record:** every `starter-kit-state` call gets `--tool codex` right after the script
   name (`"$ROOT/bin/starter-kit-state" --tool codex has setup-done`), so Codex keeps its own
   progress even when Claude was set up on this computer too.
+- **Updates (step 8):** Codex can't install a new kit by itself. Say instead: the kit tells them when
+  a new version is out, and saying **"update the kit"** gets it. `starter-kit-update` calls get
+  `--tool codex` too. (In Cursor nothing tells them: they say "update the kit" now and then.)
 - **Instructions file:** Codex reads `AGENTS.md`, not `CLAUDE.md`. Apply kits with
   `"$ROOT/bin/starter-kit-apply" --instructions AGENTS.md <kit> "$PROJECT"`; read and commit
   `AGENTS.md` wherever the steps say the folder's `CLAUDE.md`. A project's existing `CLAUDE.md`
@@ -214,14 +217,15 @@ session*:
 
 ### 8. Updates
 
-**In the terminal** (`claude` works): turn on automatic updates for the kit with `/plugin` →
-Marketplaces → starter-kit-marketplace → enable auto-update. Walk them through it and wait.
+Nothing to click: the kit keeps itself up to date. Tell them in two or three plain lines: when they
+start a chat, the kit looks for a new version on GitHub (at most every 2 hours, in the background)
+and puts it in; the next chat has it and says what changed. Saying **"update the kit"** does it
+right away. If they'd rather not have it update by itself, run
+`"$ROOT/bin/starter-kit-update" auto off` (`auto on` switches it back).
 
-**In the desktop app** there is no auto-update switch, so don't send them looking for one. Tell
-them updates are by hand, and how: say **"update the kit"** in any chat, or click through the
-Update steps below themselves. Nothing to click now.
-
-Either way, mention that saying **"update the kit"** updates by hand any time.
+Then check that it can: `"$ROOT/bin/starter-kit-update" show`. If it says `installs itself: no`,
+tell them instead that the kit will say when a new version is out, and that they get it by saying
+**"update the kit"**.
 
 ### 9. Set up the project folder
 
@@ -281,6 +285,9 @@ real job."
 
 ## Update
 
+If they only want automatic updates off or on, run `"$ROOT/bin/starter-kit-update" auto off` (or
+`auto on`), say it's done, and stop.
+
 **In Codex:** note the current version from `$ROOT/.claude-plugin/plugin.json` first. Then run
 `codex plugin marketplace upgrade starter-kit-marketplace`, and have the person quit and reopen
 the Codex app so it picks up the new version (Plugins tab → Starter kit shows it). If the kit came from the fallback clone (`~/.starter-kit/kit`), run
@@ -296,8 +303,11 @@ fallback-clone route, without the hooks step.
 **In Claude Code:**
 
 1. Note the current version from `$ROOT/.claude-plugin/plugin.json`.
-2. `claude plugin marketplace update starter-kit-marketplace`
-3. `claude plugin update starter-kit@starter-kit-marketplace`
+2. Run `"$ROOT/bin/starter-kit-update" now`. It finds Claude's update program by itself, also the
+   desktop app's copy. `updated A -> B` or `already the newest version` → step 4.
+3. If it says `not updated`, or that the version can't install itself here, or the file isn't there
+   (a kit older than 0.4.0): run `claude plugin marketplace update starter-kit-marketplace`, then
+   `claude plugin update starter-kit@starter-kit-marketplace`. No `claude` command → step 5.
 4. Find the new version by running `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name "$f" 2>/dev/null | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2` again (an update installs into a new folder),
    read its `.claude-plugin/plugin.json`, and report old → new. Then refresh the pieces that live
    outside the plugin, using the NEW folder: copy its `bin/starter-kit-statusline` over
@@ -306,7 +316,9 @@ fallback-clone route, without the hooks step.
    `I'm … My comfort with tech: **…**` line of the starter-kit section in `~/.claude/CLAUDE.md`,
    fill the NEW folder's `templates/global-CLAUDE.section.md` with them in a temp file, and run
    `"<new folder>/bin/starter-kit-claudemd-merge" ~/.claude/CLAUDE.md <temp file> global --update`
-   (only the kit's own section changes; their text outside it is never touched). Report `updated`
+   (only the kit's own section changes; their text outside it is never touched). First compare: if
+   that section has lines the person clearly added or changed themselves, show them and ask before
+   replacing it. Report `updated`
    or `kept`. Tell them to start a new
    chat to use it. Their folders and settings aren't changed by an update; "upgrade this project"
    picks up new kit pieces if they want them.
@@ -317,5 +329,5 @@ fallback-clone route, without the hooks step.
    2. Plugins → Yours → click the **Starter kit** row. Its page shows the version, and an
       **Update** button when a newer one is ready. Click it.
 6. If it fails with a sign-in or "repository not found" error: `gh auth status`, then
-   `gh auth setup-git`, and retry. Still failing → their access may have ended; point them to
-   their coach (the contact in `~/.claude/CLAUDE.md`).
+   `gh auth setup-git`, and retry. The kit is public, so it is never about an invite. Still failing →
+   point them to their coach (the contact in `~/.claude/CLAUDE.md`).

@@ -1,5 +1,15 @@
 # What's new in the starter kit
 
+## 0.4.0 — 2026-12-22
+
+- **The kit now updates itself** in Claude Code. When you start a chat, it looks for a new version in
+  the background and puts it in. Your next chat has it and tells you what changed. Want it right now?
+  Say **update the kit**. Rather not? Say **turn off the kit's automatic updates**.
+- **No more waiting for an invite.** The kit is open to everyone, and the setup no longer asks you to
+  send your GitHub username and wait. (Thanks to the student who sent in this fix!)
+- In Codex, the kit tells you when a new version is out. Say **update the kit** to get it. In Cursor,
+  say it now and then.
+
 ## 0.3.0 — 2026-12-07
 
 - **Works in Codex too** (and Cursor). The same setup prompt asks which app you're using. In

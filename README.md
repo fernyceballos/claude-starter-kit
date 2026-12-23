@@ -20,7 +20,7 @@ your yes.
 
 Works on a Mac or a Windows PC. On a Windows PC, use the Claude desktop app (or Codex, in the ChatGPT desktop app).
 
-1. Ferny invites your GitHub username to this private repo. Accept the invite (check your email).
+1. No invite needed: the kit is public. If you don't have a free GitHub account yet, the setup walks you through making one.
 2. Make a folder for your first project and open it in Claude Code.
 3. Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md).
 
@@ -30,8 +30,11 @@ Your setup takes about 20–30 minutes, most of it waiting for installs.
 
 - **New kind of work?** Make a new folder, open it in Claude Code, and say **start a project**.
 - **Grow this folder?** Say **upgrade this project**.
-- **Get the newest version:** say **update the kit**. (In the terminal you can also turn on
-  auto-update, and setup shows you how. The desktop app updates by hand only.)
+- **Get the newest version:** in Claude Code the kit updates itself. When you start a chat, it looks
+  here for a new version and puts it in, and the next chat tells you what changed. Want it right now?
+  Say **update the kit**. Rather not have it update by itself? Say **turn off the kit's automatic
+  updates**. In Codex the kit tells you when a new version is out; in
+  Cursor, say **update the kit** now and then.
 - **Forgot how something works?** Say **coach me**, or **show me the guide** for the field guide:
   every phrase, when to say it, and where things are in the app, on one page you keep.
 - **Stuck?** Contact ferny@attractionmarketing.com.

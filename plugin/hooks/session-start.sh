@@ -4,6 +4,9 @@
 #   KIT-OFFER-COACH  first run: offer the coaching walkthrough, once
 #   KIT-TIP-FOLDER   this folder isn't set up yet: mention "start a project", once per folder
 #   KIT-WHATS-NEW    the kit was updated: summarise the top changelog entry, once per version
+#   KIT-NOTE-OLD     that update has a newer preferences note than the person's: offer to refresh it
+#   KIT-UPDATE-READY / KIT-UPDATE-STUCK   from bin/starter-kit-update (see there)
+# At startup it also lets the kit look for a new version of itself, in the background.
 # It also records today's date as hooks-seen, proof that the kit's triggers really run here
 # (on a Windows PC they need Git Bash). The coach checks it.
 #
@@ -74,15 +77,34 @@ case "$source_kind" in
     fi
 
     # What's new: silent the first time ever, announced after each version change.
-    version="$(jq -r '.version // empty' "$root/.claude-plugin/plugin.json" 2>/dev/null)"
+    # (through "<": Windows' jq can't open a path with an apostrophe in it, like C:\Users\O'Neil)
+    version="$({ jq -r '.version // empty' < "$root/.claude-plugin/plugin.json"; } 2>/dev/null)"
     if [ -n "$version" ]; then
       seen="$(state get last-seen-version)"
       if [ -z "$seen" ]; then
         state set last-seen-version "$version"
       elif [ "$seen" != "$version" ]; then
         state set last-seen-version "$version"
-        add "KIT-WHATS-NEW: The starter kit was updated to version $version. Read the top entry of $root/../CHANGELOG.md if that file exists, otherwise $root/CHANGELOG.md, and tell the person what changed in two plain bullets."
+        add "KIT-WHATS-NEW: The starter kit was updated to version $version. Read the top entry of $root/../CHANGELOG.md if that file exists, otherwise $root/CHANGELOG.md, and at the end of your first reply tell the person what changed in two plain bullets."
+        if [ "$tool" = "claude" ]; then
+          # Kit files that live outside the plugin folder. The status line is the kit's own file: replace it.
+          mine="$HOME/.claude/starter-kit/statusline.sh"
+          [ ! -f "$mine" ] || cp "$root/bin/starter-kit-statusline" "$mine" 2>/dev/null
+          # The preferences note is theirs to change, so only offer. Name and comfort level don't count.
+          plain() { grep -v "My comfort with tech:" | tr -d '\r' | sed -e '/^<!-- starter-kit:/d' -e '/^[[:space:]]*$/d'; }
+          theirs="$(sed -n '/<!-- starter-kit:global start -->/,/<!-- starter-kit:global end -->/p' "$HOME/.claude/CLAUDE.md" 2>/dev/null | plain)"
+          if [ -n "$theirs" ] && [ "$theirs" != "$(plain < "$root/templates/global-CLAUDE.section.md")" ]; then
+            add "KIT-NOTE-OLD: The kit's part of the person's preferences note (~/.claude/CLAUDE.md) differs from this version's. With the news above, offer once in one line to refresh it: they say \"update the kit\"."
+          fi
+        fi
       fi
+    fi
+
+    # Keep the kit itself up to date. Looks in the background; the news, if any, is from earlier checks.
+    if [ -x "$root/bin/starter-kit-update" ]; then
+      news="$("$root/bin/starter-kit-update" --tool "$tool" note 2>/dev/null)"
+      [ -z "$news" ] || add "$news"
+      "$root/bin/starter-kit-update" --tool "$tool" start >/dev/null 2>&1 </dev/null || true
     fi
     ;;
 esac

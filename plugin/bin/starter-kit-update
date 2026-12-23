@@ -1,0 +1,193 @@
+#!/bin/bash
+# Keeps the starter kit up to date by itself. People forget to, and Claude's own auto-update is off
+# for kits like this one.
+#
+#   starter-kit-update [--tool <name>] start     the start-of-chat hook calls this: when a check is due
+#                                                (at most every 2 hours) it starts `run` in the background
+#   starter-kit-update [--tool <name>] run       look for a new version and put it in, silently
+#   starter-kit-update [--tool <name>] now       the same, but say what happened
+#   starter-kit-update [--tool <name>] note      print what Claude should know at the start of a chat, if anything
+#   starter-kit-update auto on|off               switch the automatic check on or off
+#   starter-kit-update show                      on or off, the version, and the last check
+#
+# The open chat keeps the version it started with; the next chat has the new one. It installs with
+# Claude's own commands (claude plugin marketplace update, claude plugin update), so it only ever
+# installs what is in the kit's own repo. Where it can't install by itself (Codex, or a copy Claude's
+# record doesn't list) it only looks, and the next chat says once that a new version is ready.
+#
+# State keys (starter-kit-state): auto-update ("off", or unset for on), update-checked,
+# update-failing-since, update-fails, update-told, update-ready, update-ready-told.
+# STARTER_KIT_NO_UPDATE=1 switches `start` off. STARTER_KIT_CLAUDE and STARTER_KIT_LATEST_URL are for tests.
+set -u
+
+MARKET="starter-kit-marketplace"
+NAME="starter-kit@$MARKET"
+REPO="fernyceballos/claude-starter-kit"
+EVERY=7200      # 2 hours between checks
+PATIENCE=259200 # 3 days: a day without internet is not worth a word
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." 2>/dev/null && pwd)" || exit 0
+command -v jq >/dev/null 2>&1 || { echo "jq is missing on this computer" >&2; exit 1; }
+if command jq -b -n 1 >/dev/null 2>&1; then jq() { command jq -b "$@"; }; fi
+
+TOOL="claude"
+if [ "${1:-}" = "--tool" ]; then
+  [ $# -ge 2 ] || { echo "usage: --tool <name> <command>" >&2; exit 2; }
+  TOOL="$2"; shift 2
+fi
+state() { "$ROOT/bin/starter-kit-state" --tool "$TOOL" "$@"; }
+number() { case "${1:-}" in ""|*[!0-9]*) echo 0 ;; *) echo "$1" ;; esac; }
+now_s() { date +%s; }
+
+# Files go to jq through "<": Windows' jq can't open a path with an apostrophe in it (C:\Users\O'Neil).
+running() { { jq -r '.version // empty' < "$ROOT/.claude-plugin/plugin.json"; } 2>/dev/null; }
+
+# The version Claude installed for this person from the kit's repo; nothing for any other copy.
+installed() {
+  [ "$TOOL" = "claude" ] || return 0
+  { jq -r --arg n "$NAME" 'first(.plugins[$n][]? | select(.scope == "user") | .version) // empty' \
+    < "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json"; } 2>/dev/null
+}
+
+# The newest version on GitHub.
+latest() {
+  local v=""
+  v="$(curl -fsSL --max-time 20 "${STARTER_KIT_LATEST_URL:-https://raw.githubusercontent.com/$REPO/main/plugin/.claude-plugin/plugin.json}" 2>/dev/null | jq -r '.version // empty' 2>/dev/null)"
+  case "$v" in ""|*[!0-9.]*) return 1 ;; esac
+  printf '%s' "$v"
+}
+
+newer() { # <a> <b>: is a newer than b?
+  [ -n "$1" ] && [ -n "$2" ] && [ "$1" != "$2" ] &&
+    [ "$(printf '%s\n%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" = "$1" ]
+}
+
+# The Claude Code program: the one this chat runs on, the one on the PATH, or the desktop app's copy.
+claude_programs() {
+  if [ -n "${STARTER_KIT_CLAUDE:-}" ]; then printf '%s\n' "$STARTER_KIT_CLAUDE"; return; fi
+  [ -z "${CLAUDE_CODE_EXECPATH:-}" ] || printf '%s\n' "$CLAUDE_CODE_EXECPATH"
+  command -v claude 2>/dev/null
+  local base p
+  for base in "$HOME/Library/Application Support/Claude/claude-code" \
+              "$HOME/AppData/Roaming/Claude/claude-code" "$HOME/AppData/Local/Claude/claude-code" \
+              "$HOME"/AppData/Local/Packages/*/LocalCache/Roaming/Claude/claude-code; do
+    [ -d "$base" ] || continue
+    for p in "$base"/*/claude.app/Contents/MacOS/claude "$base"/*/*/claude.app/Contents/MacOS/claude \
+             "$base"/*/claude.exe "$base"/*/*/claude.exe; do
+      [ -f "$p" ] && printf '%s\n' "$p"
+    done | LC_ALL=C sort -r
+  done
+}
+
+limited() { # run a command, but stop it after 2 minutes
+  local pid n=0
+  "$@" </dev/null & pid=$!
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 1; n=$((n + 1))
+    [ "$n" -lt 120 ] || { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; return 124; }
+  done
+  wait "$pid"
+}
+
+claude_plugin() { # <args...>: 0 when it worked, 2 when there is no Claude program to run
+  local program out rc found=1
+  while IFS= read -r program; do
+    [ -n "$program" ] && [ -f "$program" ] || continue
+    found=0
+    # Never ask for a password (nobody would see it), and keep the kit when GitHub can't be reached.
+    out="$(export GIT_TERMINAL_PROMPT=0 GH_PROMPT_DISABLED=1 CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1 \
+      CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE=1; limited "$program" plugin "$@" 2>&1)"; rc=$?
+    [ "$rc" -eq 0 ] || continue
+    # GitHub can't be reached: Claude keeps the old copy and still calls that a success.
+    printf '%s' "$out" | grep -qiE 'was not updated|could not be reached|saved copy' && return 1
+    return 0
+  done <<PROGRAMS
+$(claude_programs)
+PROGRAMS
+  [ "$found" -eq 0 ] || return 2
+  return 1
+}
+
+failed() { # <reason>: remember it, so days of failing can be mentioned once
+  state has update-failing-since || state set update-failing-since "$(now_s)"
+  state set update-fails "$(( $(number "$(state get update-fails)") + 1 ))"
+  WHY="$1"
+}
+worked() { state unset update-failing-since; state unset update-fails; state unset update-told; }
+
+WHY=""
+# Look, and install when there is something newer. Sets FROM, TO and WHY.
+update() {
+  local want rc
+  state set update-checked "$(now_s)"
+  FROM="$(installed)"; TO="$FROM"
+  if ! want="$(latest)"; then failed "GitHub couldn't be reached"; return 1; fi
+  if [ -z "$FROM" ]; then # can't install here: only remember that a new version is ready
+    FROM="$(running)"; TO="$FROM"
+    if newer "$want" "$FROM"; then state set update-ready "$want"; else state unset update-ready; fi
+    worked
+    return 0
+  fi
+  state unset update-ready
+  if ! newer "$want" "$FROM"; then worked; return 0; fi
+  claude_plugin marketplace update "$MARKET" && claude_plugin update "$NAME" --scope user; rc=$?
+  if [ "$rc" -eq 2 ]; then failed "Claude's own update program wasn't found on this computer"; return 1; fi
+  TO="$(installed)"
+  if [ "$rc" -ne 0 ] || [ "$TO" = "$FROM" ]; then failed "Claude couldn't put in version $want"; return 1; fi
+  worked
+}
+
+case "${1:-}" in
+  start)
+    [ -z "${STARTER_KIT_NO_UPDATE:-}" ] || exit 0
+    [ "$(state get auto-update)" != "off" ] || exit 0
+    last="$(number "$(state get update-checked)")"; now="$(now_s)"
+    if [ "$last" -le "$now" ] && [ $((now - last)) -lt "$EVERY" ]; then exit 0; fi
+    state set update-checked "$now"
+    # A program of its own (its own process group, nothing attached), so the chat never waits for it.
+    set -m
+    nohup bash "$ROOT/bin/starter-kit-update" --tool "$TOOL" run </dev/null >/dev/null 2>&1 &
+    disown 2>/dev/null
+    ;;
+  run)
+    update || true
+    ;;
+  now)
+    if ! update; then echo "not updated: $WHY (still on ${FROM:-$(running)})"; exit 1; fi
+    ready="$(state get update-ready)"
+    if [ -n "$ready" ]; then echo "version $ready is ready, but it can't install itself here (on $FROM)"; exit 3; fi
+    if [ "$FROM" = "$TO" ]; then echo "already the newest version ($TO)"; else echo "updated $FROM -> $TO; new chats have it"; fi
+    ;;
+  note)
+    [ "$(state get auto-update)" != "off" ] || exit 0
+    now="$(now_s)"
+    ready="$(state get update-ready)"
+    if newer "$ready" "$(running)" && [ "$(state get update-ready-told)" != "$ready" ]; then
+      state set update-ready-told "$ready"
+      echo "KIT-UPDATE-READY: Version $ready of the starter kit is out and can't install itself here. In one short line at the end of your first reply, tell the person they can say \"update the kit\" to get it."
+    fi
+    since="$(number "$(state get update-failing-since)")"; told="$(number "$(state get update-told)")"
+    if [ "$since" -gt 0 ] && [ $((now - since)) -ge "$PATIENCE" ] && [ $((now - told)) -ge "$PATIENCE" ] &&
+       [ "$(number "$(state get update-fails)")" -ge 3 ]; then
+      state set update-told "$now"
+      echo "KIT-UPDATE-STUCK: The starter kit hasn't been able to update itself for days. In one short line at the end of your first reply, tell the person they can say \"update the kit\" to fix it."
+    fi
+    ;;
+  auto)
+    case "${2:-}" in
+      on) state unset auto-update; echo "automatic updates: on" ;;
+      off) state set auto-update off; echo "automatic updates: off" ;;
+      *) echo "usage: starter-kit-update auto on|off" >&2; exit 2 ;;
+    esac
+    ;;
+  show)
+    if [ "$(state get auto-update)" = "off" ]; then echo "automatic updates: off"; else echo "automatic updates: on"; fi
+    v="$(installed)"; echo "version: ${v:-$(running)}"
+    if [ -z "$v" ]; then echo "installs itself: no (it only says when a new version is out)"; else echo "installs itself: yes"; fi
+    last="$(number "$(state get update-checked)")"
+    if [ "$last" -eq 0 ]; then echo "last check: never"; else echo "last check: $(( ($(now_s) - last) / 60 )) minutes ago"; fi
+    [ "$(number "$(state get update-fails)")" -eq 0 ] || echo "failed checks in a row: $(state get update-fails)"
+    ;;
+  *) echo "usage: starter-kit-update [--tool <name>] start|run|now|note|show|auto on|off" >&2; exit 2 ;;
+esac
+exit 0
