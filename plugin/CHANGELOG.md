@@ -1,5 +1,11 @@
 # What's new in the starter kit
 
+## 0.6.0 — 2026-12-24
+
+- **The kit is invite-only now, and signing up takes about a minute.** Say **update the kit**: Claude
+  gives you a short form and gets you onto the list. You need the sign-up code from your coach. The kit
+  you have keeps working either way, but new versions only reach people on the list.
+
 ## 0.5.0 — 2026-12-23
 
 - **New, Mac only: Claude can use your Chrome without the extension**, in its own labelled window, with

@@ -20,7 +20,7 @@ your yes.
 
 Works on a Mac or a Windows PC. On a Windows PC, use the Claude desktop app (or Codex, in the ChatGPT desktop app).
 
-1. No invite needed: the kit is public. If you don't have a free GitHub account yet, the setup walks you through making one.
+1. Have your sign-up code ready (Ferny or your coach gives it to you). The kit is invite-only: during setup you fill in a short form, and the invite comes by itself within a minute or so. No GitHub account yet? The setup walks you through making a free one.
 2. Make a folder for your first project and open it in Claude Code.
 3. Paste the prompt in [BOOTSTRAP.md](BOOTSTRAP.md).
 

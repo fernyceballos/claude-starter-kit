@@ -8,6 +8,10 @@
 #   starter-kit-update [--tool <name>] now       the same, but say what happened
 #   starter-kit-update [--tool <name>] note      print what Claude should know at the start of a chat, if anything
 #   starter-kit-update auto on|off               switch the automatic check on or off
+#   starter-kit-update access                    is this person on the kit's sign-up list? prints yes,
+#                                                "invited <id>" (an invite is waiting), no, or unknown
+#   starter-kit-update signup-link               the sign-up form, with their GitHub user name filled in
+#   starter-kit-update accept                    accept the waiting invite
 #   starter-kit-update show                      on or off, the version, and the last check
 #
 # The open chat keeps the version it started with; the next chat has the new one. It installs with
@@ -15,14 +19,20 @@
 # installs what is in the kit's own repo. Where it can't install by itself (Codex, or a copy Claude's
 # record doesn't list) it only looks, and the next chat says once that a new version is ready.
 #
+# The kit's repo is invite-only: people fill in a form and GitHub invites them. So everything here uses
+# their own GitHub sign-in (gh, and git's sign-in from "gh auth setup-git").
+#
 # State keys (starter-kit-state): auto-update ("off", or unset for on), update-checked,
-# update-failing-since, update-fails, update-told, update-ready, update-ready-told.
-# STARTER_KIT_NO_UPDATE=1 switches `start` off. STARTER_KIT_CLAUDE and STARTER_KIT_LATEST_URL are for tests.
+# update-failing-since, update-fails, update-told, update-ready, update-ready-told, update-not-on-list,
+# update-list-told.
+# STARTER_KIT_NO_UPDATE=1 switches `start` off. STARTER_KIT_CLAUDE, STARTER_KIT_GH, STARTER_KIT_LATEST_URL
+# and STARTER_KIT_TAGS_URL are for tests.
 set -u
 
 MARKET="starter-kit-marketplace"
 NAME="starter-kit@$MARKET"
 REPO="fernyceballos/claude-starter-kit"
+SIGNUP="https://link.attractionmarketing.com/widget/form/4adoFoD3H4ZGFE2hQGxt"
 EVERY=7200      # 2 hours between checks
 PATIENCE=259200 # 3 days: a day without internet is not worth a word
 
@@ -49,10 +59,16 @@ installed() {
     < "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json"; } 2>/dev/null
 }
 
-# The newest version on GitHub.
+# The newest version on GitHub. The open address only answers while the repo is public; the release
+# tags, read with the person's own GitHub sign-in, also work when it is invite-only.
 latest() {
   local v=""
   v="$(curl -fsSL --max-time 20 "${STARTER_KIT_LATEST_URL:-https://raw.githubusercontent.com/$REPO/main/plugin/.claude-plugin/plugin.json}" 2>/dev/null | jq -r '.version // empty' 2>/dev/null)"
+  if [ -z "$v" ]; then
+    v="$(export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GH_PROMPT_DISABLED=1
+      limited git ls-remote --tags "${STARTER_KIT_TAGS_URL:-https://github.com/$REPO.git}" 2>/dev/null |
+      tr -d '\r' | sed -n 's|.*refs/tags/starter-kit--v\([0-9][0-9.]*\)$|\1|p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)"
+  fi
   case "$v" in ""|*[!0-9.]*) return 1 ;; esac
   printf '%s' "$v"
 }
@@ -60,6 +76,23 @@ latest() {
 newer() { # <a> <b>: is a newer than b?
   [ -n "$1" ] && [ -n "$2" ] && [ "$1" != "$2" ] &&
     [ "$(printf '%s\n%s\n' "$1" "$2" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" = "$1" ]
+}
+
+github() { # <gh arguments...>: with the person's own sign-in, never asking anything
+  (export GH_PROMPT_DISABLED=1; limited "${STARTER_KIT_GH:-gh}" "$@") 2>&1 | tr -d '\r'
+  return "${PIPESTATUS[0]}"
+}
+# Is this person on the kit's sign-up list? yes | invited <id> | no | unknown (not signed in, no internet)
+access() {
+  local out id
+  out="$(github api "repos/$REPO" --jq '.permissions.push')"
+  case "$out" in
+    true) echo yes; return ;;
+    false|*"HTTP 404"*) ;;
+    *) echo unknown; return ;;
+  esac
+  id="$(github api user/repository_invitations --jq ".[] | select(.repository.full_name == \"$REPO\" and (.expired | not)) | .id" | head -1)"
+  case "$id" in ""|*[!0-9]*) echo no ;; *) echo "invited $id" ;; esac
 }
 
 # The Claude Code program: the one this chat runs on, the one on the PATH, or the desktop app's copy.
@@ -120,8 +153,16 @@ WHY=""
 update() {
   local want rc
   state set update-checked "$(now_s)"
+  case "$(access)" in
+    yes) state unset update-not-on-list; state unset update-list-told ;;
+    no|invited*) state set update-not-on-list yes ;;
+  esac
   FROM="$(installed)"; TO="$FROM"
-  if ! want="$(latest)"; then failed "GitHub couldn't be reached"; return 1; fi
+  if ! want="$(latest)"; then
+    if state has update-not-on-list; then failed "this person isn't on the kit's sign-up list yet"
+    else failed "GitHub couldn't be reached"; fi
+    return 1
+  fi
   if [ -z "$FROM" ]; then # can't install here: only remember that a new version is ready
     FROM="$(running)"; TO="$FROM"
     if newer "$want" "$FROM"; then state set update-ready "$want"; else state unset update-ready; fi
@@ -166,12 +207,40 @@ case "${1:-}" in
       state set update-ready-told "$ready"
       echo "KIT-UPDATE-READY: Version $ready of the starter kit is out and can't install itself here. In one short line at the end of your first reply, tell the person they can say \"update the kit\" to get it."
     fi
+    if state has update-not-on-list; then # say this one thing, not also that updating fails
+      told="$(number "$(state get update-list-told)")"
+      if [ $((now - told)) -ge "$PATIENCE" ]; then
+        state set update-list-told "$now"
+        echo "KIT-SIGN-UP: The starter kit is invite-only now, and this person isn't on the list yet. The kit they have keeps working, but new versions only reach people on the list. In one short line at the end of your first reply, tell them to say \"update the kit\" to sign up: it takes about a minute, and they need the sign-up code from their coach."
+      fi
+      exit 0
+    fi
     since="$(number "$(state get update-failing-since)")"; told="$(number "$(state get update-told)")"
     if [ "$since" -gt 0 ] && [ $((now - since)) -ge "$PATIENCE" ] && [ $((now - told)) -ge "$PATIENCE" ] &&
        [ "$(number "$(state get update-fails)")" -ge 3 ]; then
       state set update-told "$now"
       echo "KIT-UPDATE-STUCK: The starter kit hasn't been able to update itself for days. In one short line at the end of your first reply, tell the person they can say \"update the kit\" to fix it."
     fi
+    ;;
+  access)
+    access
+    ;;
+  signup-link)
+    who="$(github api user --jq .login)" || who=""
+    case "$who" in ""|*[!A-Za-z0-9-]*) echo "$SIGNUP" ;; *) echo "$SIGNUP?github_user_name=$who" ;; esac
+    ;;
+  accept)
+    has="$(access)"
+    case "$has" in
+      yes) echo "already on the list" ;;
+      invited*)
+        github api -X PATCH "user/repository_invitations/${has#invited }" >/dev/null
+        if [ "$(access)" != "yes" ]; then echo "the invite couldn't be accepted"; exit 1; fi
+        state unset update-not-on-list; state unset update-list-told
+        echo "accepted: on the list now"
+        ;;
+      *) echo "no invite is waiting"; exit 1 ;;
+    esac
     ;;
   auto)
     case "${2:-}" in
@@ -188,6 +257,6 @@ case "${1:-}" in
     if [ "$last" -eq 0 ]; then echo "last check: never"; else echo "last check: $(( ($(now_s) - last) / 60 )) minutes ago"; fi
     [ "$(number "$(state get update-fails)")" -eq 0 ] || echo "failed checks in a row: $(state get update-fails)"
     ;;
-  *) echo "usage: starter-kit-update [--tool <name>] start|run|now|note|show|auto on|off" >&2; exit 2 ;;
+  *) echo "usage: starter-kit-update [--tool <name>] start|run|now|note|show|access|signup-link|accept|auto on|off" >&2; exit 2 ;;
 esac
 exit 0

@@ -92,16 +92,31 @@ press Enter) instead.
    - If I don't have a GitHub account yet, walk me through making one at https://github.com/signup,
      one small step at a time (email, password, username, country, the "are you human" puzzle,
      the code GitHub emails me; I can skip the extra questions and pick the Free plan).
-   - The kit is public: nobody needs an invite. Never tell me to send my username to my coach or
-     to wait for an invite.
    - Signing in waits for the browser, so I run this myself:
      `gh auth login --hostname github.com --web --clipboard --git-protocol https`.
      It copies a one-time code for me. Then I press Enter to open the browser, paste the code there
      (Ctrl+V on a PC, Cmd+V on a Mac), and finish signing in. Wait until I say it's done.
    - Check it with `gh auth status`, then run `gh auth setup-git`.
-   - Run `gh repo view fernyceballos/claude-starter-kit --json name`. If that fails, the
-     sign-in didn't finish or the internet dropped (it is never about an invite): run
-     `gh auth status`, and if I'm not signed in, go back to the sign-in step.
+   - Now get me into the kit. It's invite-only, but nobody has to wait for a person: I fill in a
+     short form and the invite comes by itself, usually within a minute. First see if I'm in already:
+     `gh api repos/fernyceballos/claude-starter-kit --jq .permissions.push`
+     If it says `true`, go on to the next step. If it says `false` or "Not Found":
+     1. Get my GitHub user name with `gh api user --jq .login`, then give me this link with that name
+        at the end, as a link I can click:
+        `https://link.attractionmarketing.com/widget/form/4adoFoD3H4ZGFE2hQGxt?github_user_name=<my user name>`
+        Tell me: my GitHub user name is filled in already, so leave it; add my first name, last name,
+        email and the sign-up code my coach gave me; click **Get the kit**; then come back here and
+        say it's done. I type the code on the form, not in this chat. No code? I ask my coach for it.
+     2. When I say it's done, look for the invite every 10 seconds, for up to 2 minutes:
+        `gh api user/repository_invitations --jq '.[] | select(.repository.full_name == "fernyceballos/claude-starter-kit" and (.expired | not)) | .id'`
+     3. It prints a number: my invite is here. Ask me if you may accept it for me, and on my yes run
+        `gh api -X PATCH user/repository_invitations/<that number>`. Then run the first check again:
+        it now says `true`.
+     4. Nothing after 2 minutes: tell me to look in my email, and in the spam folder. If the code or
+        the user name was wrong, a message from Ferny Ceballos says so, and I fill in the form again.
+        Still nothing: run `gh repo view fernyceballos/claude-starter-kit --json name`. If that
+        works, carry on with the setup, and at the very end remind me to say **update the kit** later
+        to finish signing up. If it doesn't, tell me to contact my coach.
 
 If you are Claude Code, do steps 4–6. If you are any other agent (Codex, Cursor or another),
 skip steps 4–6. Instead read the kit's instructions for other tools:
@@ -143,8 +158,8 @@ from: Anthropic's own plugin list (Superpowers) goes into the app's own folder, 
      find **Starter kit** and click the small arrow next to its **Add** button; 6) choose
      **Install for me** (it installs for all projects). Not either "Install for project" option:
      those put it in just this one folder. 7) close the Plugins screen and come back to this chat.
-   If either one fails with a sign-in or "not found" error, run `gh auth setup-git` again and
-   retry once.
+   If either one fails with a sign-in or "not found" error, run `gh auth setup-git` again, check that
+   step 3's first check still says `true`, and retry once.
 
 6. Find the installed kit: `{ jq -r '.plugins["starter-kit@starter-kit-marketplace"][0].installPath // empty' < ~/.claude/plugins/installed_plugins.json | tr -d '\r' | sed 's|$|/.claude-plugin/plugin.json|'; find ~/Library/Application\ Support/Claude/local-agent-mode-sessions ~/Library/Application\ Support/Claude/rpm ~/AppData/Roaming/Claude/local-agent-mode-sessions ~/AppData/Roaming/Claude/rpm ~/AppData/Local/Claude-Data -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; find ~/AppData/Local/Packages -mindepth 1 -maxdepth 1 -type d | while read -r p; do find "$p/LocalCache/Roaming/Claude/local-agent-mode-sessions" "$p/LocalCache/Roaming/Claude/rpm" "$p/LocalCache/Local/Claude-Data" -path '*/rpm/*plugin_*/.claude-plugin/plugin.json'; done; find ~/.codex ~/.starter-kit -path '*/.claude-plugin/plugin.json'; } 2>/dev/null | while read -r f; do [ "$(jq -r .name 2>/dev/null < "$f" | tr -d '\r')" = starter-kit ] && printf '%s\t%s\n' "$(jq -r .version < "$f" | tr -d '\r')" "${f%/.claude-plugin/plugin.json}"; done | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 | cut -f2`
    (it checks every place the kit can be installed: the `claude` command's record, then the

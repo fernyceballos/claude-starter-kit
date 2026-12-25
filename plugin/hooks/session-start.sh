@@ -5,7 +5,7 @@
 #   KIT-TIP-FOLDER   this folder isn't set up yet: mention "start a project", once per folder
 #   KIT-WHATS-NEW    the kit was updated: summarise the top changelog entry, once per version
 #   KIT-NOTE-OLD     that update has a newer preferences note than the person's: offer to refresh it
-#   KIT-UPDATE-READY / KIT-UPDATE-STUCK   from bin/starter-kit-update (see there)
+#   KIT-UPDATE-READY / KIT-UPDATE-STUCK / KIT-SIGN-UP   from bin/starter-kit-update (see there)
 # At startup it also lets the kit look for a new version of itself, in the background.
 # It also records today's date as hooks-seen, proof that the kit's triggers really run here
 # (on a Windows PC they need Git Bash). The coach checks it.

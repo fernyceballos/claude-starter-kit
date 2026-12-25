@@ -290,6 +290,27 @@ real job."
 If they only want automatic updates off or on, run `"$ROOT/bin/starter-kit-update" auto off` (or
 `auto on`), say it's done, and stop.
 
+**First, in every tool: are they on the kit's sign-up list?** The kit is invite-only, so new versions
+only reach people on it. Run `"$ROOT/bin/starter-kit-update" access` (the command isn't there or
+doesn't know `access` → skip this part):
+
+- `yes` → carry on with the update.
+- `unknown` → they aren't signed in to GitHub, or are offline: `gh auth status`, fix the sign-in (the
+  person runs `gh auth login --hostname github.com --web --clipboard --git-protocol https` themselves,
+  then you run `gh auth setup-git`), and ask again.
+- `invited …` → say their invite is waiting and ask if you may accept it. On a yes, run
+  `"$ROOT/bin/starter-kit-update" accept`.
+- `no` → sign them up:
+  1. Give them the link `"$ROOT/bin/starter-kit-update" signup-link` prints. Their GitHub user name is
+     filled in already: leave it. They add their name, their email and the sign-up code from their
+     coach, and click **Get the kit**. They type the code on the form, not in this chat.
+  2. When they say it's done, run `access` every 10 seconds, for up to 2 minutes, until it says
+     `invited`. Then do that step above.
+  3. No invite? They check their email, and the spam folder: if the code or the user name was wrong, a
+     message there says so, and they fill in the form again. Still nothing → their coach.
+  Not signed up in the end (no code yet, say)? Tell them the kit they have keeps working, and try the
+  update anyway.
+
 **In Codex:** note the current version from `$ROOT/.claude-plugin/plugin.json` first. Then run
 `codex plugin marketplace upgrade starter-kit-marketplace`, and have the person quit and reopen
 the Codex app so it picks up the new version (Plugins tab → Starter kit shows it). If the kit came from the fallback clone (`~/.starter-kit/kit`), run
@@ -331,5 +352,5 @@ fallback-clone route, without the hooks step.
    2. Plugins → Yours → click the **Starter kit** row. Its page shows the version, and an
       **Update** button when a newer one is ready. Click it.
 6. If it fails with a sign-in or "repository not found" error: `gh auth status`, then
-   `gh auth setup-git`, and retry. The kit is public, so it is never about an invite. Still failing →
+   `gh auth setup-git`, and retry. Check `"$ROOT/bin/starter-kit-update" access` says `yes`. Still failing →
    point them to their coach (the contact in `~/.claude/CLAUDE.md`).
